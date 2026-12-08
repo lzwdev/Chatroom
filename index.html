@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Chat – Firebase Realtime</title>
+  <style>
+    /* ---------- Theme-Variablen ---------- */
+    :root {
+      --accent: #1877f2;
+      --accent-hover: #166fe5;
+      --bg-body: #f0f2f5;
+      --bg-chat: #ffffff;
+      --bg-messages: #e9eff5;
+      --bg-bubble-other: #ffffff;
+      --bg-bubble-own: #1877f2;
+      --text-main: #050505;
+      --text-muted: #65676b;
+      --text-own: #ffffff;
+      --border: #dddddd;
+      --shadow: 0 8px 30px rgba(0,0,0,0.1);
+      --font-size: 14px;
+      --chat-max-width: 900px;
+    }
+    [data-theme="dark"] {
+      --bg-body: #18191a;
+      --bg-chat: #242526;
+      --bg-messages: #18191a;
+      --bg-bubble-other: #3a3b3c;
+      --text-main: #e4e6eb;
+      --text-muted: #b0b3b8;
+      --border: #3e4042;
+      --shadow: 0 8px 30px rgba(0,0,0,0.5);
+    }
+    [data-theme="dark"] .chat-header { background: var(--accent); }
+    [data-theme="dark"] .login-hint { background: #3a3b1a; color: #d4c96a; border-bottom-color: #5a5520; }
+    [data-theme="dark"] .input-area { background: var(--bg-chat); }
+    [data-theme="dark"] .input-area input[type="text"] { background: #3a3b3c; color: var(--text-main); border-color: var(--border); }
+    [data-theme="dark"] #imageBtn, [data-theme="dark"] #gifBtn { background: #3a3b3c; color: var(--text-main); }
+    [data-theme="dark"] #imageBtn:hover, [data-theme="dark"] #gifBtn:hover { background: #4a4b4c; }
+    [data-theme="dark"] #gifSearchContainer { background: #2a2b2c; }
+    [data-theme="dark"] #gifSearchInput { background: #3a3b3c; color: var(--text-main); border-color: var(--border); }
+    [data-theme="dark"] #imagePreview { background: #2a2b2c; }
+    [data-theme="dark"] .settings-panel { background: var(--bg-chat); color: var(--text-main); }
+    [data-theme="dark"] .settings-panel select,
+    [data-theme="dark"] .settings-panel input[type="text"] { background: #3a3b3c; color: var(--text-main); border-color: var(--border); }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body { margin: 0; padding: 0; height: 100%; background: var(--bg-body); }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100dvh;
+      padding: 20px;
+      font-size: var(--font-size);
+    }
+
+    /* ---------- Desktop ---------- */
+    .chat-container {
+      width: 100%;
+      max-width: var(--chat-max-width);
+      height: 92vh;
+      background: var(--bg-chat);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (max-width: 900px) and (min-width: 601px) {
+      body { padding: 14px; }
+      .chat-container { max-width: 100%; height: 94vh; }
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 0; align-items: stretch; }
+      .chat-container { max-width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
+      .chat-header { padding: 12px 14px; font-size: 16px; }
+      .login-hint { padding: 5px 14px; font-size: 11px; }
+      #messages { padding: 10px; gap: 6px; }
+      .message { max-width: 88%; }
+      .message .bubble { font-size: calc(var(--font-size) - 0.5px); padding: 9px 12px; }
+      .message .meta { font-size: 10px; }
+      .input-area { padding: 8px; gap: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+      .input-area input[type="text"] { padding: 10px 12px; font-size: 15px; }
+      .input-area button { height: 40px; padding: 0 12px; }
+      #imageBtn, #gifBtn { padding: 0 10px; }
+      #gifSearchContainer { max-height: 50vh; }
+      #gifResults {
+        grid-template-columns: repeat(2, 1fr);
+        max-height: 220px;
+        gap: 6px;
+      }
+      #gifResults .gif-item img { max-height: 140px; }
+      #gifProviderSwitch { font-size: 12px; }
+      .settings-panel { width: 100% !important; max-width: 100% !important; height: 100dvh !important; border-radius: 0 !important; }
+    }
+
+    @media (max-width: 380px) {
+      #gifResults .gif-item img { max-height: 120px; }
+      .input-area button { padding: 0 8px; }
+    }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+      body { padding: 0; align-items: stretch; }
+      .chat-container { height: 100dvh; max-width: 100%; border-radius: 0; box-shadow: none; }
+      .chat-header { padding: 8px 14px; font-size: 15px; }
+      .login-hint { display: none; }
+      #messages { padding: 8px; }
+      #gifSearchContainer { max-height: 70vh; }
+      #gifResults {
+        grid-template-columns: repeat(4, 1fr);
+        max-height: 140px;
+      }
+      #gifResults .gif-item img { max-height: 100px; }
+    }
+
+    /* ---------- Header ---------- */
+    .chat-header {
+      background: var(--accent);
+      color: white;
+      padding: 16px 20px;
+      font-weight: 600;
+      font-size: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 10px;
+    }
+    .chat-header .header-left { display: flex; align-items: center; gap: 10px; }
+    .chat-header .status { font-size: 12px; font-weight: normal; opacity: 0.9; display: flex; align-items: center; gap: 4px; }
+    .chat-header .status svg { width: 12px; height: 12px; fill: currentColor; }
+
+    .icon-btn {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s;
+      color: white;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.3); }
+    .icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+    /* ---------- Präsenz ---------- */
+    #presence-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 20px;
+      background: #e7f3ff;
+      border-bottom: 1px solid #cce5ff;
+      font-size: 12px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    [data-theme="dark"] #presence-bar { background: #1a3a5c; border-bottom-color: #2a4a6c; }
+    #presence-bar svg { width: 16px; height: 16px; fill: currentColor; }
+    #online-count { font-weight: 700; }
+
+    /* ---------- Nachrichten ---------- */
+    #messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-messages);
+      -webkit-overflow-scrolling: touch;
+    }
+    .message { display: flex; flex-direction: column; max-width: 80%; animation: fadeIn 0.2s ease; position: relative; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .message.own { align-self: flex-end; }
+    .message .meta { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; padding: 0 4px; display: flex; align-items: center; gap: 6px; }
+    .message.own .meta { text-align: right; justify-content: flex-end; }
+    .message .bubble { padding: 10px 14px; border-radius: 18px; font-size: var(--font-size); line-height: 1.4; word-break: break-word; white-space: pre-wrap; }
+    .message:not(.own) .bubble { background: var(--bg-bubble-other); color: var(--text-main); border-bottom-left-radius: 4px; }
+    .message.own .bubble { background: var(--bg-bubble-own); color: var(--text-own); border-bottom-right-radius: 4px; }
+    .message .bubble img { max-width: 100%; border-radius: 12px; display: block; margin-top: 4px; cursor: pointer; }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 2px;
+      line-height: 1;
+      opacity: 0.5;
+      transition: opacity 0.2s;
+      display: flex;
+      align-items: center;
+      color: var(--text-muted);
+    }
+    .delete-btn:hover { opacity: 1; }
+    .delete-btn svg { width: 14px; height: 14px; fill: currentColor; }
+    .message.own .delete-btn { color: var(--text-own); }
+    .message.own .delete-btn:hover { color: #ff6b6b; }
+
+    /* ---------- Typing-Indikator (WhatsApp-Stil) ---------- */
+    #typing-indicator {
+      display: none;
+      align-self: flex-start;
+      margin-top: 4px;
+    }
+    #typing-indicator.active { display: flex; flex-direction: column; }
+    .typing-bubble {
+      background: var(--bg-bubble-other);
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+    .typing-bubble .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: typingBounce 1.4s infinite ease-in-out both;
+    }
+    .typing-bubble .dot:nth-child(1) { animation-delay: 0s; }
+    .typing-bubble .dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-bubble .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    #typing-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      padding: 0 4px;
+    }
+
+    /* ---------- Eingabe ---------- */
+    .input-area {
+      display: flex;
+      padding: 12px;
+      background: var(--bg-chat);
+      border-top: 1px solid var(--border);
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .input-area input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      font-size: var(--font-size);
+      outline: none;
+      transition: border 0.2s;
+      background: var(--bg-chat);
+      color: var(--text-main);
+    }
+    .input-area input[type="text"]:focus { border-color: var(--accent); }
+    .input-area button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 24px;
+      padding: 0 20px;
+      height: 44px;
+      font-size: var(--font-size);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .input-area button:hover { background: var(--accent-hover); }
+    .input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .input-area button svg { width: 18px; height: 18px; fill: currentColor; }
+    #imageBtn, #gifBtn { background: #e4e6eb; color: #050505; padding: 0 14px; font-weight: 700; }
+    #imageBtn:hover, #gifBtn:hover { background: #d8dadf; }
+    [data-theme="dark"] #imageBtn, [data-theme="dark"] #gifBtn { background: #3a3b3c; color: var(--text-main); }
+    [data-theme="dark"] #imageBtn:hover, [data-theme="dark"] #gifBtn:hover { background: #4a4b4c; }
+    #gifBtn { font-size: 12px; letter-spacing: 0.5px; }
+
+    /* ---------- Bildvorschau ---------- */
+    #imagePreview { display: none; padding: 8px 12px; background: #f7f7f7; border-top: 1px solid var(--border); align-items: center; gap: 10px; flex-shrink: 0; }
+    [data-theme="dark"] #imagePreview { background: #2a2b2c; }
+    #imagePreview img { max-height: 60px; border-radius: 8px; }
+    #imagePreview .info { font-size: 12px; color: var(--text-muted); flex: 1; }
+    #imagePreview button { background: #e74c3c; color: white; border: none; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+    #imagePreview button svg { width: 14px; height: 14px; fill: currentColor; }
+
+    /* ---------- Login-Hinweis ---------- */
+    .login-hint { padding: 6px 20px; background: #fffbe6; font-size: 12px; color: #7a6a00; border-bottom: 1px solid #f0e6a0; flex-shrink: 0; }
+
+    /* ---------- Overlay ---------- */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 999; padding: 10px; }
+    .overlay img { max-width: 95vw; max-height: 95vh; border-radius: 8px; }
+
+    /* ---------- GIF-Suche ---------- */
+    #gifSearchContainer { display: none; padding: 10px; background: #f7f7f7; border-top: 1px solid var(--border); flex-direction: column; gap: 10px; max-height: 300px; flex-shrink: 0; }
+    [data-theme="dark"] #gifSearchContainer { background: #2a2b2c; }
+    #gifProviderSwitch { display: flex; gap: 12px; align-items: center; font-size: 13px; color: var(--text-muted); flex-wrap: wrap; }
+    #gifProviderSwitch label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+    #gifSearchBar { display: flex; gap: 8px; }
+    #gifSearchInput { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 20px; font-size: var(--font-size); outline: none; background: var(--bg-chat); color: var(--text-main); }
+    #gifSearchBtn { padding: 8px 16px; border: none; border-radius: 20px; background: var(--accent); color: white; cursor: pointer; font-weight: 600; }
+
+    /* ---------- GIF-Ergebnisse ---------- */
+    #gifResults {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px;
+      overflow-y: auto;
+      max-height: 300px;
+      padding: 2px;
+      align-content: start;
+    }
+    #gifResults .gif-item {
+      position: relative;
+      background: #e4e6eb;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 90px;
+      transition: transform 0.15s;
+    }
+    [data-theme="dark"] #gifResults .gif-item { background: #3a3b3c; }
+    #gifResults .gif-item:hover { transform: scale(1.02); }
+    #gifResults .gif-item img {
+      width: 100%;
+      height: auto;
+      max-height: 200px;
+      object-fit: contain;
+      display: block;
+    }
+    .gif-attribution { font-size: 10px; color: #999; text-align: right; margin-top: 4px; }
+
+    /* ---------- Einstellungs-Panel ---------- */
+    .settings-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: none; justify-content: center; align-items: center;
+      z-index: 1000; padding: 20px;
+    }
+    .settings-overlay.open { display: flex; }
+    .settings-panel {
+      background: var(--bg-chat); color: var(--text-main);
+      border-radius: 16px; width: 100%; max-width: 440px;
+      max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      display: flex; flex-direction: column;
+    }
+    .settings-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      font-weight: 600; font-size: 17px;
+      position: sticky; top: 0; background: var(--bg-chat); z-index: 2;
+    }
+    .settings-header .icon-btn { background: var(--bg-messages); color: var(--text-main); }
+    .settings-body { padding: 8px 20px 20px; }
+    .settings-group { padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .settings-group:last-child { border-bottom: none; }
+    .settings-group-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.5px; color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 8px 0; font-size: 14px;
+    }
+    .setting-row label { flex: 1; }
+    .setting-row select, .setting-row input[type="text"] {
+      padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; background: var(--bg-chat); color: var(--text-main);
+      min-width: 120px; outline: none;
+    }
+    .setting-row input[type="color"] {
+      width: 40px; height: 30px; border: 1px solid var(--border);
+      border-radius: 6px; padding: 2px; cursor: pointer; background: transparent;
+    }
+    .setting-row input[type="checkbox"] {
+      width: 18px; height: 18px; cursor: pointer; accent-color: var(--accent);
+    }
+    .color-swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+    .color-swatch {
+      width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent;
+      cursor: pointer; padding: 0; transition: transform 0.15s;
+    }
+    .color-swatch:hover { transform: scale(1.1); }
+    .color-swatch.active { border-color: var(--text-main); }
+    .settings-reset {
+      width: 100%; padding: 10px; margin-top: 12px;
+      background: transparent; color: #e74c3c; border: 1px solid #e74c3c;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .settings-reset:hover { background: #e74c3c; color: white; }
+  </style>
+</head>
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">
+    <div class="header-left">
+      <span>Öffentlicher Chat</span>
+      <span class="status" id="status">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>
+        <span id="status-text">Verbinde…</span>
+      </span>
+    </div>
+    <button class="icon-btn" id="settingsBtn" title="Einstellungen">
+      <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+    </button>
+  </div>
+
+  <div id="presence-bar">
+    <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+    <span><span id="online-count">0</span> online</span>
+  </div>
+
+  <div class="login-hint">
+    Sie schreiben als <strong id="nameDisplay">Gast</strong>
+  </div>
+  <div id="messages">
+    <!-- Typing-Indikator wird dynamisch hier eingefügt (immer am Ende) -->
+  </div>
+
+  <div id="gifSearchContainer">
+    <div id="gifProviderSwitch">
+      <span>Anbieter:</span>
+      <label><input type="radio" name="gifProvider" value="giphy" checked> Giphy</label>
+      <label><input type="radio" name="gifProvider" value="klipy"> Klipy</label>
+    </div>
+    <div id="gifSearchBar">
+      <input type="text" id="gifSearchInput" placeholder="GIF suchen (z.B. cat)...">
+      <button id="gifSearchBtn">Suchen</button>
+    </div>
+    <div id="gifResults"></div>
+    <div class="gif-attribution" id="gifAttribution"></div>
+  </div>
+
+  <div id="imagePreview">
+    <img id="previewImg" alt="Vorschau">
+    <span class="info" id="previewInfo"></span>
+    <button id="removePreview" title="Entfernen">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+
+  <div class="input-area">
+    <button id="gifBtn" title="GIF senden">GIF</button>
+    <button id="imageBtn" title="Bild senden">
+      <svg viewBox="0 0 24 24"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+    </button>
+    <input type="text" id="messageInput" placeholder="Nachricht schreiben…" autocomplete="off" maxlength="500">
+    <button id="sendBtn" disabled>
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+  <input type="file" id="fileInput" accept="image/*" style="display:none">
+</div>
+
+<div class="overlay" id="overlay"><img id="overlayImg" alt=""></div>
+
+<!-- Einstellungs-Panel -->
+<div class="settings-overlay" id="settingsOverlay">
+  <div class="settings-panel">
+    <div class="settings-header">
+      <span>Einstellungen</span>
+      <button class="icon-btn" id="settingsClose" title="Schließen">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+    <div class="settings-body">
+
+      <div class="settings-group">
+        <div class="settings-group-title">Darstellung</div>
+        <div class="setting-row">
+          <label>Theme</label>
+          <select id="setTheme">
+            <option value="light">Hell</option>
+            <option value="dark">Dunkel</option>
+            <option value="system">System</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label>Akzentfarbe</label>
+          <div class="color-swatches" id="accentSwatches">
+            <button class="color-swatch" data-color="#1877f2" style="background:#1877f2" title="Blau"></button>
+            <button class="color-swatch" data-color="#10a37f" style="background:#10a37f" title="Grün"></button>
+            <button class="color-swatch" data-color="#e91e63" style="background:#e91e63" title="Pink"></button>
+            <button class="color-swatch" data-color="#ff9800" style="background:#ff9800" title="Orange"></button>
+            <button class="color-swatch" data-color="#9c27b0" style="background:#9c27b0" title="Lila"></button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label>Eigene Blasenfarbe</label>
+          <input type="color" id="setBubbleColor" value="#1877f2">
+        </div>
+        <div class="setting-row">
+          <label>Schriftgröße</label>
+          <select id="setFontSize">
+            <option value="12">Klein</option>
+            <option value="14">Normal</option>
+            <option value="16">Groß</option>
+            <option value="18">Sehr groß</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label>Chat-Breite</label>
+          <select id="setChatWidth">
+            <option value="700">Schmal</option>
+            <option value="900">Normal</option>
+            <option value="1100">Breit</option>
+            <option value="100%">Voll</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">Verhalten</div>
+        <div class="setting-row">
+          <label>Enter zum Senden</label>
+          <select id="setEnterMode">
+            <option value="enter">Enter sendet</option>
+            <option value="ctrl">Strg+Enter sendet</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label>Zeitstempel anzeigen</label>
+          <input type="checkbox" id="setShowTime" checked>
+        </div>
+        <div class="setting-row">
+          <label>Online-Leiste anzeigen</label>
+          <input type="checkbox" id="setShowPresence" checked>
+        </div>
+        <div class="setting-row">
+          <label>Standard GIF-Anbieter</label>
+          <select id="setGifProvider">
+            <option value="giphy">Giphy</option>
+            <option value="klipy">Klipy</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">Profil</div>
+        <div class="setting-row">
+          <label>Anzeigename</label>
+          <input type="text" id="setUserName" maxlength="30">
+        </div>
+      </div>
+
+      <button class="settings-reset" id="resetSettings">Alle Einstellungen zurücksetzen</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, push, onChildAdded, serverTimestamp, query, limitToLast, remove, onValue, onDisconnect, set, onChildRemoved }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDQA4aAtKC-c0VJw1NC-Gau37zAb0h0LJY",
+    authDomain: "data-df966.firebaseapp.com",
+    databaseURL: "https://data-df966-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "data-df966",
+    storageBucket: "data-df966.firebasestorage.app",
+    messagingSenderId: "225279017977",
+    appId: "1:225279017977:web:76dc215827540839763328",
+    measurementId: "G-NPT4JHJ6NS"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const GIPHY_API_KEY = "tgDR1Jq2TyKALF84X4aCE9QaMKTrHmLJ";
+  const KLIPY_API_KEY = "qgMXXNoOA0WdY5aMYdihwxTJruLGy17r8M2FwSp2qbbgQ1DosIcbegoVfEl1JrfU";
+
+  // --- UI ---
+  const messagesEl = document.getElementById('messages');
+  const inputEl = document.getElementById('messageInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const statusEl = document.getElementById('status-text');
+  const nameDisplay = document.getElementById('nameDisplay');
+  const imageBtn = document.getElementById('imageBtn');
+  const gifBtn = document.getElementById('gifBtn');
+  const fileInput = document.getElementById('fileInput');
+  const imagePreview = document.getElementById('imagePreview');
+  const previewImg = document.getElementById('previewImg');
+  const previewInfo = document.getElementById('previewInfo');
+  const removePreview = document.getElementById('removePreview');
+  const overlay = document.getElementById('overlay');
+  const overlayImg = document.getElementById('overlayImg');
+  const gifSearchContainer = document.getElementById('gifSearchContainer');
+  const gifSearchInput = document.getElementById('gifSearchInput');
+  const gifSearchBtn = document.getElementById('gifSearchBtn');
+  const gifResults = document.getElementById('gifResults');
+  const gifAttribution = document.getElementById('gifAttribution');
+  const onlineCountEl = document.getElementById('online-count');
+  const presenceBar = document.getElementById('presence-bar');
+
+  // Settings UI
+  const settingsBtn = document.getElementById('settingsBtn');
+  const settingsOverlay = document.getElementById('settingsOverlay');
+  const settingsClose = document.getElementById('settingsClose');
+  const setTheme = document.getElementById('setTheme');
+  const setBubbleColor = document.getElementById('setBubbleColor');
+  const setFontSize = document.getElementById('setFontSize');
+  const setChatWidth = document.getElementById('setChatWidth');
+  const setEnterMode = document.getElementById('setEnterMode');
+  const setShowTime = document.getElementById('setShowTime');
+  const setShowPresence = document.getElementById('setShowPresence');
+  const setGifProvider = document.getElementById('setGifProvider');
+  const setUserName = document.getElementById('setUserName');
+  const resetSettings = document.getElementById('resetSettings');
+  const accentSwatches = document.getElementById('accentSwatches');
+
+  // --- Einstellungen ---
+  const DEFAULTS = {
+    theme: 'system',
+    accent: '#1877f2',
+    bubbleColor: '#1877f2',
+    fontSize: '14',
+    chatWidth: '900',
+    enterMode: 'enter',
+    showTime: true,
+    showPresence: true,
+    gifProvider: 'giphy'
+  };
+  let settings = { ...DEFAULTS };
+  try {
+    const saved = JSON.parse(localStorage.getItem('chatSettings') || '{}');
+    settings = { ...DEFAULTS, ...saved };
+  } catch (e) { /* ignore */ }
+
+  function saveSettings() {
+    localStorage.setItem('chatSettings', JSON.stringify(settings));
+  }
+
+  function applyTheme() {
+    let effective = settings.theme;
+    if (effective === 'system') {
+      effective = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', effective);
+  }
+
+  function applySettings() {
+    applyTheme();
+    document.documentElement.style.setProperty('--accent', settings.accent);
+    document.documentElement.style.setProperty('--accent-hover', shadeColor(settings.accent, -10));
+    document.documentElement.style.setProperty('--bg-bubble-own', settings.bubbleColor);
+    document.documentElement.style.setProperty('--font-size', settings.fontSize + 'px');
+    document.documentElement.style.setProperty('--chat-max-width', settings.chatWidth === '100%' ? '100%' : settings.chatWidth + 'px');
+    presenceBar.style.display = settings.showPresence ? 'flex' : 'none';
+    setTheme.value = settings.theme;
+    setBubbleColor.value = settings.bubbleColor;
+    setFontSize.value = settings.fontSize;
+    setChatWidth.value = settings.chatWidth;
+    setEnterMode.value = settings.enterMode;
+    setShowTime.checked = settings.showTime;
+    setShowPresence.checked = settings.showPresence;
+    setGifProvider.value = settings.gifProvider;
+    setUserName.value = userName;
+    document.querySelectorAll('.color-swatch').forEach(s => {
+      s.classList.toggle('active', s.dataset.color.toLowerCase() === settings.accent.toLowerCase());
+    });
+    document.querySelectorAll('input[name="gifProvider"]').forEach(r => {
+      r.checked = r.value === settings.gifProvider;
+    });
+  }
+
+  function shadeColor(hex, percent) {
+    const num = parseInt(hex.replace('#', ''), 16);
+    const amt = Math.round(2.55 * percent);
+    const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+    const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amt));
+    const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
+    return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+  }
+
+  // --- Name ---
+  let userName = localStorage.getItem('chatUserName');
+  if (!userName) {
+    userName = prompt('Wie möchtest du im Chat heißen? (max. 30 Zeichen)', 'Gast') || 'Gast';
+    userName = userName.trim().slice(0, 30) || 'Gast';
+    localStorage.setItem('chatUserName', userName);
+  }
+  nameDisplay.textContent = userName;
+
+  // --- Settings-Events ---
+  settingsBtn.addEventListener('click', () => {
+    setUserName.value = userName;
+    settingsOverlay.classList.add('open');
+  });
+  settingsClose.addEventListener('click', () => settingsOverlay.classList.remove('open'));
+  settingsOverlay.addEventListener('click', (e) => {
+    if (e.target === settingsOverlay) settingsOverlay.classList.remove('open');
+  });
+
+  setTheme.addEventListener('change', () => { settings.theme = setTheme.value; saveSettings(); applySettings(); });
+  setBubbleColor.addEventListener('input', () => { settings.bubbleColor = setBubbleColor.value; saveSettings(); applySettings(); });
+  setFontSize.addEventListener('change', () => { settings.fontSize = setFontSize.value; saveSettings(); applySettings(); });
+  setChatWidth.addEventListener('change', () => { settings.chatWidth = setChatWidth.value; saveSettings(); applySettings(); });
+  setEnterMode.addEventListener('change', () => { settings.enterMode = setEnterMode.value; saveSettings(); });
+  setShowTime.addEventListener('change', () => { settings.showTime = setShowTime.checked; saveSettings(); renderAllMessages(); });
+  setShowPresence.addEventListener('change', () => { settings.showPresence = setShowPresence.checked; saveSettings(); applySettings(); });
+  setGifProvider.addEventListener('change', () => {
+    settings.gifProvider = setGifProvider.value;
+    saveSettings();
+    document.querySelectorAll('input[name="gifProvider"]').forEach(r => r.checked = r.value === settings.gifProvider);
+  });
+  setUserName.addEventListener('change', () => {
+    const newName = setUserName.value.trim().slice(0, 30);
+    if (!newName) { setUserName.value = userName; return; }
+    userName = newName;
+    localStorage.setItem('chatUserName', userName);
+    nameDisplay.textContent = userName;
+    renderAllMessages();
+    set(myPresenceRef, { name: userName, onlineAt: serverTimestamp() }).catch(() => {});
+  });
+
+  accentSwatches.addEventListener('click', (e) => {
+    const btn = e.target.closest('.color-swatch');
+    if (!btn) return;
+    settings.accent = btn.dataset.color;
+    saveSettings();
+    applySettings();
+  });
+
+  resetSettings.addEventListener('click', () => {
+    if (!confirm('Alle Einstellungen zurücksetzen?')) return;
+    settings = { ...DEFAULTS };
+    saveSettings();
+    applySettings();
+    renderAllMessages();
+  });
+
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (settings.theme === 'system') applyTheme();
+  });
+
+  // --- Präsenz + Typing ---
+  const sessionId = Math.random().toString(36).substring(2, 10);
+  const connectedRef = ref(db, '.info/connected');
+  const myPresenceRef = ref(db, 'presence/' + sessionId);
+  const myTypingRef = ref(db, 'typing/' + sessionId);
+
+  onValue(connectedRef, (snap) => {
+    if (snap.val() === false) return;
+    // Präsenz
+    onDisconnect(myPresenceRef).remove().then(() => {
+      set(myPresenceRef, { name: userName, onlineAt: serverTimestamp() });
+    });
+    // Typing-Eintrag ebenfalls bei Verbindungsabbruch entfernen
+    onDisconnect(myTypingRef).remove();
+  });
+
+  onValue(ref(db, 'presence'), (snap) => {
+    const val = snap.val();
+    onlineCountEl.textContent = val ? Object.keys(val).length : 0;
+  });
+
+  // --- Typing-Logik (Senden) ---
+  let typingTimeout = null;
+  let isTyping = false;
+
+  function setTyping(active) {
+    if (active === isTyping) return;
+    isTyping = active;
+    if (active) {
+      set(myTypingRef, { name: userName, startedAt: serverTimestamp() }).catch(() => {});
+    } else {
+      remove(myTypingRef).catch(() => {});
+    }
+  }
+
+  inputEl.addEventListener('input', () => {
+    const hasText = inputEl.value.trim().length > 0;
+    if (hasText) {
+      setTyping(true);
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => setTyping(false), 2500);
+    } else {
+      clearTimeout(typingTimeout);
+      setTyping(false);
+    }
+  });
+
+  // --- Typing-Anzeige (Empfangen) ---
+  const typingIndicator = document.createElement('div');
+  typingIndicator.id = 'typing-indicator';
+  typingIndicator.innerHTML = `
+    <div id="typing-label"></div>
+    <div class="typing-bubble">
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </div>
+  `;
+  // Wird immer am Ende von #messages eingefügt (nach allen Nachrichten)
+  messagesEl.parentNode.insertBefore(typingIndicator, gifSearchContainer);
+
+  const typingLabel = typingIndicator.querySelector('#typing-label');
+
+  function renderTyping(entries) {
+    // entries: Array aus { name, startedAt } ohne eigene Session
+    if (entries.length === 0) {
+      typingIndicator.classList.remove('active');
+      return;
+    }
+    typingIndicator.classList.add('active');
+    if (entries.length === 1) {
+      typingLabel.textContent = `${entries[0].name} schreibt…`;
+    } else if (entries.length === 2) {
+      typingLabel.textContent = `${entries[0].name} und ${entries[1].name} schreiben…`;
+    } else {
+      typingLabel.textContent = `${entries[0].name} und ${entries.length - 1} weitere schreiben…`;
+    }
+  }
+
+  onValue(ref(db, 'typing'), (snap) => {
+    const val = snap.val() || {};
+    const now = Date.now();
+    const entries = [];
+    Object.entries(val).forEach(([sid, data]) => {
+      if (sid === sessionId) return; // eigene Tippanzeige nicht anzeigen
+      if (!data || !data.name) return;
+      // Veraltete Einträge ignorieren (älter als 6 Sekunden)
+      if (data.startedAt && now - data.startedAt > 6000) return;
+      entries.push({ name: data.name });
+    });
+    renderTyping(entries);
+  });
+
+  // --- Bildkompression ---
+  function compressImage(file, maxSize = 800, quality = 0.6) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxSize || height > maxSize) {
+            if (width >= height) { height = Math.round((height * maxSize) / width); width = maxSize; }
+            else { width = Math.round((width * maxSize) / height); height = maxSize; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          let dataUrl = canvas.toDataURL('image/webp', quality);
+          if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve({ dataUrl, width, height });
+        };
+        img.onerror = () => reject(new Error('Bild konnte nicht geladen werden'));
+        img.src = e.target.result;
+      };
+      reader.onerror = () => reject(new Error('Datei konnte nicht gelesen werden'));
+      reader.readAsDataURL(file);
+    });
+  }
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+  function dataUrlBytes(dataUrl) {
+    const b64 = dataUrl.split(',')[1] || '';
+    return Math.round((b64.length * 3) / 4);
+  }
+  let pendingImage = null;
+
+  imageBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    try {
+      const { dataUrl, width, height } = await compressImage(file, 800, 0.6);
+      const bytes = dataUrlBytes(dataUrl);
+      if (bytes > 2 * 1024 * 1024) { alert('Bild zu groß (' + formatBytes(bytes) + ').'); return; }
+      pendingImage = { dataUrl, width, height, bytes };
+      previewImg.src = dataUrl;
+      previewInfo.textContent = `${width}×${height} · ${formatBytes(bytes)}`;
+      imagePreview.style.display = 'flex';
+      updateSendState();
+    } catch (err) { alert('Fehler: ' + err.message); }
+  });
+  removePreview.addEventListener('click', () => {
+    pendingImage = null;
+    previewImg.removeAttribute('src');
+    imagePreview.style.display = 'none';
+    updateSendState();
+  });
+
+  // --- Senden ---
+  function updateSendState() {
+    sendBtn.disabled = !(inputEl.value.trim() || pendingImage);
+  }
+  inputEl.addEventListener('input', updateSendState);
+  updateSendState();
+
+  async function sendMessage() {
+    const text = inputEl.value.trim();
+    const image = pendingImage;
+    if (!text && !image) return;
+    sendBtn.disabled = true;
+    clearTimeout(typingTimeout);
+    setTyping(false);
+
+    const payload = { sender: userName, timestamp: serverTimestamp() };
+    if (text) payload.text = text;
+    if (image) { payload.image = image.dataUrl; payload.imageBytes = image.bytes; }
+    try {
+      await push(ref(db, 'messages'), payload);
+      inputEl.value = '';
+      pendingImage = null;
+      previewImg.removeAttribute('src');
+      imagePreview.style.display = 'none';
+      inputEl.focus();
+    } catch (err) {
+      alert('Senden fehlgeschlagen: ' + err.message);
+    } finally {
+      updateSendState();
+    }
+  }
+  sendBtn.addEventListener('click', sendMessage);
+  inputEl.addEventListener('keydown', (e) => {
+    if (settings.enterMode === 'enter') {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    } else {
+      if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); sendMessage(); }
+    }
+  });
+
+  // --- GIF-Suche ---
+  gifBtn.addEventListener('click', () => {
+    const isVisible = gifSearchContainer.style.display === 'flex';
+    gifSearchContainer.style.display = isVisible ? 'none' : 'flex';
+    if (!isVisible) gifSearchInput.focus();
+  });
+  gifSearchBtn.addEventListener('click', searchGifs);
+  gifSearchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); searchGifs(); }
+  });
+
+  function getSelectedProvider() {
+    return document.querySelector('input[name="gifProvider"]:checked').value;
+  }
+
+  async function searchGifs() {
+    const queryTerm = gifSearchInput.value.trim();
+    if (!queryTerm) return;
+    const provider = getSelectedProvider();
+    gifResults.innerHTML = 'Lade...';
+    gifAttribution.textContent = '';
+
+    try {
+      if (provider === 'giphy') {
+        const url = `https://api.giphy.com/v1/gifs/search?api_key=${GIPHY_API_KEY}&q=${encodeURIComponent(queryTerm)}&limit=12&rating=g`;
+        const res = await fetch(url);
+        const data = await res.json();
+        gifResults.innerHTML = '';
+        if (!data.data || data.data.length === 0) { gifResults.innerHTML = 'Keine GIFs gefunden.'; return; }
+        data.data.forEach(gif => {
+          const item = document.createElement('div');
+          item.className = 'gif-item';
+          const img = document.createElement('img');
+          img.src = gif.images.fixed_height_small.url;
+          img.alt = gif.title || 'GIF';
+          img.loading = 'lazy';
+          item.appendChild(img);
+          item.addEventListener('click', () => sendGifMessage(gif.images.original.url));
+          gifResults.appendChild(item);
+        });
+        gifAttribution.textContent = 'Powered by GIPHY';
+      } else {
+        const url = `https://api.klipy.com/api/v1/${KLIPY_API_KEY}/gifs/search?q=${encodeURIComponent(queryTerm)}&per_page=12`;
+        const res = await fetch(url);
+        const data = await res.json();
+        gifResults.innerHTML = '';
+        const items = data.data?.data || [];
+        if (items.length === 0) { gifResults.innerHTML = 'Keine GIFs gefunden.'; return; }
+        items.forEach(item => {
+          const preview = item.file?.md?.gif?.url || item.file?.hd?.gif?.url;
+          const full = item.file?.hd?.gif?.url || item.file?.md?.gif?.url || preview;
+          if (preview && full) {
+            const wrap = document.createElement('div');
+            wrap.className = 'gif-item';
+            const img = document.createElement('img');
+            img.src = preview;
+            img.alt = item.title || 'GIF';
+            img.loading = 'lazy';
+            wrap.appendChild(img);
+            wrap.addEventListener('click', () => sendGifMessage(full));
+            gifResults.appendChild(wrap);
+          }
+        });
+        gifAttribution.textContent = 'Powered by KLIPY';
+      }
+    } catch (err) {
+      console.error(err);
+      gifResults.innerHTML = 'Fehler bei der Suche.';
+    }
+  }
+
+  async function sendGifMessage(gifUrl) {
+    gifSearchContainer.style.display = 'none';
+    gifResults.innerHTML = '';
+    gifSearchInput.value = '';
+    gifAttribution.textContent = '';
+    clearTimeout(typingTimeout);
+    setTyping(false);
+    try {
+      await push(ref(db, 'messages'), {
+        sender: userName,
+        timestamp: serverTimestamp(),
+        gifUrl: gifUrl
+      });
+    } catch (err) {
+      alert('GIF konnte nicht gesendet werden: ' + err.message);
+    }
+  }
+
+  // --- Nachrichten ---
+  const messagesRef = query(ref(db, 'messages'), limitToLast(200));
+  let firstLoad = true;
+  const renderedIds = new Set();
+  const messageDataCache = new Map();
+
+  function renderMessage(data, msgId, isOwn) {
+    if (renderedIds.has(msgId)) return;
+    renderedIds.add(msgId);
+    messageDataCache.set(msgId, data);
+
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'message' + (isOwn ? ' own' : '');
+    msgDiv.dataset.msgId = msgId;
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const time = data.timestamp
+      ? new Date(data.timestamp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+      : '';
+    meta.textContent = settings.showTime ? `${data.sender} · ${time}` : data.sender;
+
+    if (isOwn) {
+      const delBtn = document.createElement('button');
+      delBtn.className = 'delete-btn';
+      delBtn.title = 'Nachricht löschen';
+      delBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteMessage(msgId, data.sender);
+      });
+      meta.appendChild(delBtn);
+    }
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+
+    if (data.text) {
+      const t = document.createElement('div');
+      t.textContent = data.text;
+      bubble.appendChild(t);
+    }
+    if (data.gifUrl) {
+      const img = document.createElement('img');
+      img.src = data.gifUrl;
+      img.alt = 'GIF';
+      img.loading = 'lazy';
+      img.addEventListener('click', () => {
+        overlayImg.src = data.gifUrl;
+        overlay.style.display = 'flex';
+      });
+      bubble.appendChild(img);
+    }
+    if (data.image && data.image.startsWith('data:image/')) {
+      const img = document.createElement('img');
+      img.src = data.image;
+      img.alt = 'Bild';
+      img.loading = 'lazy';
+      img.addEventListener('click', () => {
+        overlayImg.src = data.image;
+        overlay.style.display = 'flex';
+      });
+      bubble.appendChild(img);
+    }
+
+    msgDiv.appendChild(meta);
+    msgDiv.appendChild(bubble);
+    messagesEl.appendChild(msgDiv);
+
+    if (firstLoad) {
+      firstLoad = false;
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    } else {
+      const near = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 120;
+      if (near || isOwn) messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+  }
+
+  function renderAllMessages() {
+    messagesEl.innerHTML = '';
+    renderedIds.clear();
+    messageDataCache.forEach((data, msgId) => {
+      renderMessage(data, msgId, data.sender === userName);
+    });
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  async function deleteMessage(msgId, sender) {
+    if (sender !== userName) {
+      alert('Du kannst nur deine eigenen Nachrichten löschen.');
+      return;
+    }
+    if (!confirm('Diese Nachricht wirklich löschen?')) return;
+    try {
+      await remove(ref(db, 'messages/' + msgId));
+      const el = messagesEl.querySelector(`[data-msg-id="${msgId}"]`);
+      if (el) el.remove();
+      renderedIds.delete(msgId);
+      messageDataCache.delete(msgId);
+    } catch (err) {
+      alert('Löschen fehlgeschlagen: ' + err.message);
+    }
+  }
+
+  onChildAdded(messagesRef, (snapshot) => {
+    const data = snapshot.val();
+    if (!data) return;
+    renderMessage(data, snapshot.key, data.sender === userName);
+  }, (error) => {
+    statusEl.textContent = 'Fehler: ' + error.message;
+  });
+
+  onChildRemoved(messagesRef, (snapshot) => {
+    const msgId = snapshot.key;
+    const el = messagesEl.querySelector(`[data-msg-id="${msgId}"]`);
+    if (el) el.remove();
+    renderedIds.delete(msgId);
+    messageDataCache.delete(msgId);
+  });
+
+  overlay.addEventListener('click', () => {
+    overlay.style.display = 'none';
+    overlayImg.removeAttribute('src');
+  });
+
+  // Beim Verlassen der Seite Typing-Eintrag entfernen
+  window.addEventListener('beforeunload', () => {
+    remove(myTypingRef).catch(() => {});
+  });
+
+  // --- Initial anwenden ---
+  applySettings();
+  setTimeout(() => { statusEl.textContent = 'online'; }, 1500);
+</script>
+</body>
+</html>
