@@ -181,11 +181,22 @@
       gap: 8px;
       background: var(--bg-messages);
       -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
     }
-    .message { display: flex; flex-direction: column; max-width: 80%; animation: fadeIn 0.2s ease; position: relative; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 80%;
+      position: relative;
+      animation: messageIn 0.35s cubic-bezier(0.21, 1.02, 0.73, 1);
+    }
+    @keyframes messageIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.96); }
+      60% { opacity: 1; transform: translateY(-2px) scale(1.01); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
     .message.own { align-self: flex-end; }
-    .message .meta { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; padding: 0 4px; display: flex; align-items: center; gap: 6px; }
+    .message .meta { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; padding: 0 4px; display: flex; align-items: center; gap: 6px; word-break: break-word; }
     .message.own .meta { text-align: right; justify-content: flex-end; }
     .message .bubble { padding: 10px 14px; border-radius: 18px; font-size: var(--font-size); line-height: 1.4; word-break: break-word; white-space: pre-wrap; }
     .message:not(.own) .bubble { background: var(--bg-bubble-other); color: var(--text-main); border-bottom-left-radius: 4px; }
@@ -209,13 +220,17 @@
     .message.own .delete-btn { color: var(--text-own); }
     .message.own .delete-btn:hover { color: #ff6b6b; }
 
-    /* ---------- Typing-Indikator (WhatsApp-Stil) ---------- */
+    /* ---------- Typing-Indikator ---------- */
     #typing-indicator {
       display: none;
       align-self: flex-start;
       margin-top: 4px;
     }
-    #typing-indicator.active { display: flex; flex-direction: column; }
+    #typing-indicator.active { display: flex; flex-direction: column; animation: typingIn 0.25s ease; }
+    @keyframes typingIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     .typing-bubble {
       background: var(--bg-bubble-other);
       border-radius: 18px;
@@ -245,6 +260,7 @@
       color: var(--text-muted);
       margin-bottom: 3px;
       padding: 0 4px;
+      word-break: break-word;
     }
 
     /* ---------- Eingabe ---------- */
@@ -280,7 +296,7 @@
       font-size: var(--font-size);
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: background 0.2s, transform 0.1s;
       white-space: nowrap;
       display: flex;
       align-items: center;
@@ -288,6 +304,7 @@
       gap: 6px;
     }
     .input-area button:hover { background: var(--accent-hover); }
+    .input-area button:active { transform: scale(0.95); }
     .input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
     .input-area button svg { width: 18px; height: 18px; fill: currentColor; }
     #imageBtn, #gifBtn { background: #e4e6eb; color: #050505; padding: 0 14px; font-weight: 700; }
@@ -305,7 +322,7 @@
     #imagePreview button svg { width: 14px; height: 14px; fill: currentColor; }
 
     /* ---------- Login-Hinweis ---------- */
-    .login-hint { padding: 6px 20px; background: #fffbe6; font-size: 12px; color: #7a6a00; border-bottom: 1px solid #f0e6a0; flex-shrink: 0; }
+    .login-hint { padding: 6px 20px; background: #fffbe6; font-size: 12px; color: #7a6a00; border-bottom: 1px solid #f0e6a0; flex-shrink: 0; word-break: break-word; }
 
     /* ---------- Overlay ---------- */
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 999; padding: 10px; }
@@ -366,6 +383,11 @@
       max-height: 90vh; overflow-y: auto;
       box-shadow: 0 20px 60px rgba(0,0,0,0.3);
       display: flex; flex-direction: column;
+      animation: panelIn 0.25s ease;
+    }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .settings-header {
       display: flex; justify-content: space-between; align-items: center;
@@ -438,9 +460,7 @@
   <div class="login-hint">
     Sie schreiben als <strong id="nameDisplay">Gast</strong>
   </div>
-  <div id="messages">
-    <!-- Typing-Indikator wird dynamisch hier eingefügt (immer am Ende) -->
-  </div>
+  <div id="messages"></div>
 
   <div id="gifSearchContainer">
     <div id="gifProviderSwitch">
@@ -469,7 +489,7 @@
     <button id="imageBtn" title="Bild senden">
       <svg viewBox="0 0 24 24"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
     </button>
-    <input type="text" id="messageInput" placeholder="Nachricht schreiben…" autocomplete="off" maxlength="500">
+    <input type="text" id="messageInput" placeholder="Nachricht schreiben…" autocomplete="off" maxlength="5000">
     <button id="sendBtn" disabled>
       <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
     </button>
@@ -564,7 +584,7 @@
         <div class="settings-group-title">Profil</div>
         <div class="setting-row">
           <label>Anzeigename</label>
-          <input type="text" id="setUserName" maxlength="30">
+          <input type="text" id="setUserName" maxlength="5000">
         </div>
       </div>
 
@@ -633,6 +653,13 @@
   const resetSettings = document.getElementById('resetSettings');
   const accentSwatches = document.getElementById('accentSwatches');
 
+  // --- Hilfsfunktion: lange Namen kürzen ---
+  const NAME_DISPLAY_LIMIT = 40;
+  function shortName(name) {
+    if (!name) return '';
+    return name.length > NAME_DISPLAY_LIMIT ? name.slice(0, NAME_DISPLAY_LIMIT) + '…' : name;
+  }
+
   // --- Einstellungen ---
   const DEFAULTS = {
     theme: 'system',
@@ -697,14 +724,15 @@
     return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
   }
 
-  // --- Name ---
+  // --- Name (5000 Zeichen, gespeichert) ---
   let userName = localStorage.getItem('chatUserName');
   if (!userName) {
-    userName = prompt('Wie möchtest du im Chat heißen? (max. 30 Zeichen)', 'Gast') || 'Gast';
-    userName = userName.trim().slice(0, 30) || 'Gast';
+    userName = prompt('Wie möchtest du im Chat heißen? (max. 5000 Zeichen)', 'Gast') || 'Gast';
+    userName = userName.trim().slice(0, 5000) || 'Gast';
     localStorage.setItem('chatUserName', userName);
   }
-  nameDisplay.textContent = userName;
+  nameDisplay.textContent = shortName(userName);
+  nameDisplay.title = userName;
 
   // --- Settings-Events ---
   settingsBtn.addEventListener('click', () => {
@@ -729,11 +757,12 @@
     document.querySelectorAll('input[name="gifProvider"]').forEach(r => r.checked = r.value === settings.gifProvider);
   });
   setUserName.addEventListener('change', () => {
-    const newName = setUserName.value.trim().slice(0, 30);
+    const newName = setUserName.value.trim().slice(0, 5000);
     if (!newName) { setUserName.value = userName; return; }
     userName = newName;
     localStorage.setItem('chatUserName', userName);
-    nameDisplay.textContent = userName;
+    nameDisplay.textContent = shortName(userName);
+    nameDisplay.title = userName;
     renderAllMessages();
     set(myPresenceRef, { name: userName, onlineAt: serverTimestamp() }).catch(() => {});
   });
@@ -766,11 +795,9 @@
 
   onValue(connectedRef, (snap) => {
     if (snap.val() === false) return;
-    // Präsenz
     onDisconnect(myPresenceRef).remove().then(() => {
       set(myPresenceRef, { name: userName, onlineAt: serverTimestamp() });
     });
-    // Typing-Eintrag ebenfalls bei Verbindungsabbruch entfernen
     onDisconnect(myTypingRef).remove();
   });
 
@@ -816,24 +843,22 @@
       <span class="dot"></span>
     </div>
   `;
-  // Wird immer am Ende von #messages eingefügt (nach allen Nachrichten)
   messagesEl.parentNode.insertBefore(typingIndicator, gifSearchContainer);
 
   const typingLabel = typingIndicator.querySelector('#typing-label');
 
   function renderTyping(entries) {
-    // entries: Array aus { name, startedAt } ohne eigene Session
     if (entries.length === 0) {
       typingIndicator.classList.remove('active');
       return;
     }
     typingIndicator.classList.add('active');
     if (entries.length === 1) {
-      typingLabel.textContent = `${entries[0].name} schreibt…`;
+      typingLabel.textContent = `${shortName(entries[0].name)} schreibt…`;
     } else if (entries.length === 2) {
-      typingLabel.textContent = `${entries[0].name} und ${entries[1].name} schreiben…`;
+      typingLabel.textContent = `${shortName(entries[0].name)} und ${shortName(entries[1].name)} schreiben…`;
     } else {
-      typingLabel.textContent = `${entries[0].name} und ${entries.length - 1} weitere schreiben…`;
+      typingLabel.textContent = `${shortName(entries[0].name)} und ${entries.length - 1} weitere schreiben…`;
     }
   }
 
@@ -842,9 +867,8 @@
     const now = Date.now();
     const entries = [];
     Object.entries(val).forEach(([sid, data]) => {
-      if (sid === sessionId) return; // eigene Tippanzeige nicht anzeigen
+      if (sid === sessionId) return;
       if (!data || !data.name) return;
-      // Veraltete Einträge ignorieren (älter als 6 Sekunden)
       if (data.startedAt && now - data.startedAt > 6000) return;
       entries.push({ name: data.name });
     });
@@ -1046,7 +1070,7 @@
   const renderedIds = new Set();
   const messageDataCache = new Map();
 
-  function renderMessage(data, msgId, isOwn) {
+  function renderMessage(data, msgId, isOwn, animate = true) {
     if (renderedIds.has(msgId)) return;
     renderedIds.add(msgId);
     messageDataCache.set(msgId, data);
@@ -1054,13 +1078,15 @@
     const msgDiv = document.createElement('div');
     msgDiv.className = 'message' + (isOwn ? ' own' : '');
     msgDiv.dataset.msgId = msgId;
+    if (!animate) msgDiv.style.animation = 'none';
 
     const meta = document.createElement('div');
     meta.className = 'meta';
     const time = data.timestamp
       ? new Date(data.timestamp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
       : '';
-    meta.textContent = settings.showTime ? `${data.sender} · ${time}` : data.sender;
+    meta.textContent = settings.showTime ? `${shortName(data.sender)} · ${time}` : shortName(data.sender);
+    meta.title = data.sender;
 
     if (isOwn) {
       const delBtn = document.createElement('button');
@@ -1122,7 +1148,7 @@
     messagesEl.innerHTML = '';
     renderedIds.clear();
     messageDataCache.forEach((data, msgId) => {
-      renderMessage(data, msgId, data.sender === userName);
+      renderMessage(data, msgId, data.sender === userName, false);
     });
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
@@ -1147,7 +1173,7 @@
   onChildAdded(messagesRef, (snapshot) => {
     const data = snapshot.val();
     if (!data) return;
-    renderMessage(data, snapshot.key, data.sender === userName);
+    renderMessage(data, snapshot.key, data.sender === userName, true);
   }, (error) => {
     statusEl.textContent = 'Fehler: ' + error.message;
   });
@@ -1165,7 +1191,6 @@
     overlayImg.removeAttribute('src');
   });
 
-  // Beim Verlassen der Seite Typing-Eintrag entfernen
   window.addEventListener('beforeunload', () => {
     remove(myTypingRef).catch(() => {});
   });
