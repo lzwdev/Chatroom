@@ -83,7 +83,6 @@
       0% { transform: rotate(0deg) scale(1); }
       100% { transform: rotate(8deg) scale(1.15); }
     }
-    /* Schwebende Partikel */
     .particle {
       position: fixed;
       border-radius: 50%;
@@ -114,6 +113,7 @@
       flex-direction: column;
       overflow: hidden;
       animation: containerIn 0.6s cubic-bezier(0.21, 1.02, 0.73, 1);
+      position: relative;
     }
     @keyframes containerIn {
       from { opacity: 0; transform: translateY(30px) scale(0.97); }
@@ -147,6 +147,7 @@
       #gifResults .gif-item img { max-height: 140px; }
       #gifProviderSwitch { font-size: 12px; }
       .settings-panel { width: 100% !important; max-width: 100% !important; height: 100dvh !important; border-radius: 0 !important; }
+      .admin-panel { width: 100% !important; max-width: 100% !important; height: 100dvh !important; border-radius: 0 !important; }
     }
 
     @media (max-width: 380px) {
@@ -235,6 +236,7 @@
       color: var(--accent);
       flex-shrink: 0;
       transition: opacity 0.3s;
+      cursor: pointer;
     }
     [data-theme="dark"] #presence-bar { background: linear-gradient(90deg, #1a3a5c, #16324d); border-bottom-color: #2a4a6c; }
     #presence-bar svg { width: 16px; height: 16px; fill: currentColor; animation: pulseDot 2.4s infinite; }
@@ -272,7 +274,7 @@
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     .message.own { align-self: flex-end; }
-    .message .meta { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; padding: 0 4px; display: flex; align-items: center; gap: 6px; word-break: break-word; }
+    .message .meta { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; padding: 0 4px; display: flex; align-items: center; gap: 6px; word-break: break-word; flex-wrap: wrap; }
     .message.own .meta { text-align: right; justify-content: flex-end; }
     .message .bubble {
       padding: 10px 14px;
@@ -299,6 +301,26 @@
     .message:hover .bubble { box-shadow: 0 6px 20px rgba(0,0,0,0.16); }
     .message .bubble img { max-width: 100%; border-radius: 12px; display: block; margin-top: 4px; cursor: pointer; transition: transform 0.25s; }
     .message .bubble img:hover { transform: scale(1.02); }
+
+    .admin-badge {
+      background: #e74c3c;
+      color: white;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .banned-badge {
+      background: #555;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 10px;
+      text-transform: uppercase;
+    }
 
     /* Audio-Nachricht */
     .audio-msg {
@@ -368,6 +390,21 @@
     .delete-btn svg { width: 14px; height: 14px; fill: currentColor; }
     .message.own .delete-btn { color: var(--text-own); }
     .message.own .delete-btn:hover { color: #ff6b6b; }
+
+    .ban-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 2px;
+      line-height: 1;
+      opacity: 0.6;
+      transition: opacity 0.2s, transform 0.15s;
+      display: flex;
+      align-items: center;
+      color: #e74c3c;
+    }
+    .ban-btn:hover { opacity: 1; transform: scale(1.2); }
+    .ban-btn svg { width: 14px; height: 14px; fill: currentColor; }
 
     /* ---------- Typing-Indikator ---------- */
     #typing-indicator {
@@ -489,7 +526,42 @@
     #previewAudio { height: 40px; max-width: 260px; }
 
     /* ---------- Login-Hinweis ---------- */
-    .login-hint { padding: 6px 20px; background: #fffbe6; font-size: 12px; color: #7a6a00; border-bottom: 1px solid #f0e6a0; flex-shrink: 0; word-break: break-word; }
+    .login-hint {
+      padding: 8px 20px;
+      background: #fffbe6;
+      font-size: 12px;
+      color: #7a6a00;
+      border-bottom: 1px solid #f0e6a0;
+      flex-shrink: 0;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .login-hint .user-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .login-hint button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+    }
+    .login-hint button:hover { background: var(--accent-hover); transform: scale(1.04); }
+    .login-hint .logout-btn { background: #e74c3c; }
+    .login-hint .logout-btn:hover { background: #c0392b; }
+    .avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      vertical-align: middle;
+    }
 
     /* ---------- Overlay ---------- */
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 999; padding: 10px; animation: fadeIn 0.2s; }
@@ -618,6 +690,206 @@
       transition: background 0.2s, color 0.2s;
     }
     .settings-reset:hover { background: #e74c3c; color: white; }
+
+    /* ---------- Admin-Panel ---------- */
+    .admin-panel {
+      background: var(--bg-chat);
+      backdrop-filter: blur(20px);
+      color: var(--text-main);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      animation: panelIn 0.3s cubic-bezier(0.21, 1.02, 0.73, 1);
+      border: 1px solid var(--glass-border);
+    }
+    .admin-list { display: flex; flex-direction: column; gap: 6px; }
+    .admin-user-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-messages);
+      font-size: 13px;
+      transition: background 0.2s;
+    }
+    .admin-user-row:hover { background: color-mix(in srgb, var(--accent) 12%, var(--bg-messages)); }
+    .admin-user-row .u-name { flex: 1; word-break: break-word; font-weight: 500; }
+    .admin-user-row .u-status { font-size: 11px; color: var(--text-muted); }
+    .admin-user-row .u-dot { width: 8px; height: 8px; border-radius: 50%; background: #27ae60; flex-shrink: 0; }
+    .admin-user-row .u-dot.offline { background: #bbb; }
+    .small-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+      white-space: nowrap;
+    }
+    .small-btn:hover { transform: scale(1.05); }
+    .small-btn.ban { background: #e74c3c; color: white; }
+    .small-btn.ban:hover { background: #c0392b; }
+    .small-btn.unban { background: #27ae60; color: white; }
+    .small-btn.unban:hover { background: #1e8449; }
+    .small-btn.ghost { background: var(--bg-chat); color: var(--text-main); border: 1px solid var(--border); }
+    .empty-note { font-size: 12px; color: var(--text-muted); text-align: center; padding: 12px; }
+
+    /* ---------- Bann-Modal ---------- */
+    .ban-modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: none; justify-content: center; align-items: center;
+      z-index: 1100; padding: 20px; backdrop-filter: blur(4px);
+    }
+    .ban-modal-overlay.open { display: flex; animation: fadeIn 0.2s; }
+    .ban-modal {
+      background: var(--bg-chat);
+      color: var(--text-main);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 380px;
+      padding: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+      animation: panelIn 0.25s ease;
+      border: 1px solid var(--glass-border);
+    }
+    .ban-modal h3 { margin: 0 0 12px; font-size: 17px; }
+    .ban-modal label { display: block; font-size: 12px; color: var(--text-muted); margin: 10px 0 4px; }
+    .ban-modal input, .ban-modal select, .ban-modal textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      background: var(--bg-chat);
+      color: var(--text-main);
+      outline: none;
+      font-family: inherit;
+    }
+    .ban-modal textarea { resize: vertical; min-height: 60px; }
+    .ban-modal .modal-actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+    .ban-modal .modal-actions button {
+      border: none; border-radius: 10px; padding: 8px 16px; font-weight: 600;
+      cursor: pointer; font-size: 13px; transition: transform 0.15s;
+    }
+    .ban-modal .modal-actions button:hover { transform: scale(1.04); }
+    .ban-modal .cancel-btn { background: var(--bg-messages); color: var(--text-main); }
+    .ban-modal .confirm-btn { background: #e74c3c; color: white; }
+
+    /* ---------- Bann-Popup für gebannte User ---------- */
+    #banPopup {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      padding: 20px;
+      backdrop-filter: blur(6px);
+    }
+    #banPopup.open { display: flex; animation: fadeIn 0.3s; }
+    .ban-popup-box {
+      background: #1a1a1a;
+      color: #fff;
+      border-radius: 20px;
+      max-width: 420px;
+      width: 100%;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 80px rgba(231,76,60,0.5);
+      border: 2px solid #e74c3c;
+      animation: banPopIn 0.4s cubic-bezier(0.21, 1.02, 0.73, 1);
+    }
+    @keyframes banPopIn {
+      0% { opacity: 0; transform: scale(0.8) translateY(30px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .ban-popup-box .ban-icon {
+      width: 64px; height: 64px; margin: 0 auto 16px;
+      border-radius: 50%;
+      background: #e74c3c;
+      display: flex; align-items: center; justify-content: center;
+      animation: banPulse 1.5s infinite;
+    }
+    @keyframes banPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(231,76,60,0.6); }
+      50% { box-shadow: 0 0 0 14px rgba(231,76,60,0); }
+    }
+    .ban-popup-box .ban-icon svg { width: 32px; height: 32px; fill: white; }
+    .ban-popup-box h2 { margin: 0 0 8px; font-size: 22px; color: #e74c3c; }
+    .ban-popup-box .ban-reason { font-size: 15px; margin: 12px 0; padding: 12px; background: rgba(255,255,255,0.08); border-radius: 12px; word-break: break-word; }
+    .ban-popup-box .ban-time { font-size: 14px; color: #f39c12; font-weight: 700; }
+    .ban-popup-box .ban-until { font-size: 12px; color: #aaa; margin-top: 6px; }
+    .ban-popup-box button {
+      margin-top: 18px;
+      background: #e74c3c;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 24px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 14px;
+      transition: transform 0.15s;
+    }
+    .ban-popup-box button:hover { transform: scale(1.05); }
+
+    /* ---------- Online-Liste Modal ---------- */
+    .online-list-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: none; justify-content: center; align-items: center;
+      z-index: 1050; padding: 20px; backdrop-filter: blur(4px);
+    }
+    .online-list-overlay.open { display: flex; animation: fadeIn 0.2s; }
+    .online-list-panel {
+      background: var(--bg-chat);
+      color: var(--text-main);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 420px;
+      max-height: 80vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+      animation: panelIn 0.25s ease;
+      border: 1px solid var(--glass-border);
+    }
+    .online-list-panel h3 { margin: 0 0 14px; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+    .online-list-panel h3 button {
+      background: var(--bg-messages); color: var(--text-main); border: none;
+      border-radius: 50%; width: 28px; height: 28px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .online-list-panel h3 button:hover { transform: rotate(90deg); }
+    .online-list-panel h3 button svg { width: 16px; height: 16px; fill: currentColor; }
+
+    /* ---------- Toast ---------- */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #333;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 24px;
+      font-size: 13px;
+      z-index: 3000;
+      opacity: 0;
+      transition: transform 0.3s, opacity 0.3s;
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      max-width: 90vw;
+      text-align: center;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
   </style>
 </head>
 <body>
@@ -631,18 +903,26 @@
         <span id="status-text">Verbinde…</span>
       </span>
     </div>
-    <button class="icon-btn" id="settingsBtn" title="Einstellungen">
-      <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
-    </button>
+    <div style="display:flex; gap:6px;">
+      <button class="icon-btn" id="adminBtn" title="Admin-Panel" style="display:none;">
+        <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" title="Einstellungen">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </button>
+    </div>
   </div>
 
-  <div id="presence-bar">
+  <div id="presence-bar" title="Online-Liste anzeigen">
     <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
     <span><span id="online-count">0</span> online</span>
   </div>
 
-  <div class="login-hint">
-    Sie schreiben als <strong id="nameDisplay">Gast</strong>
+  <div class="login-hint" id="loginHint">
+    <div class="user-info">
+      <span id="loginStatusText">Nicht angemeldet – bitte anmelden</span>
+    </div>
+    <button id="loginBtn">Mit Google anmelden</button>
   </div>
   <div id="messages"></div>
 
@@ -698,7 +978,6 @@
       </button>
     </div>
     <div class="settings-body">
-
       <div class="settings-group">
         <div class="settings-group-title">Darstellung</div>
         <div class="setting-row">
@@ -742,7 +1021,6 @@
           </select>
         </div>
       </div>
-
       <div class="settings-group">
         <div class="settings-group-title">Verhalten</div>
         <div class="setting-row">
@@ -768,24 +1046,78 @@
           </select>
         </div>
       </div>
-
-      <div class="settings-group">
-        <div class="settings-group-title">Profil</div>
-        <div class="setting-row">
-          <label>Anzeigename</label>
-          <input type="text" id="setUserName" maxlength="5000000000">
-        </div>
-      </div>
-
       <button class="settings-reset" id="resetSettings">Alle Einstellungen zurücksetzen</button>
     </div>
   </div>
 </div>
 
+<!-- Admin-Panel -->
+<div class="settings-overlay" id="adminOverlay">
+  <div class="admin-panel">
+    <div class="settings-header">
+      <span>🛡️ Admin-Panel</span>
+      <button class="icon-btn" id="adminClose" title="Schließen">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+    <div class="settings-body">
+      <div class="settings-group">
+        <div class="settings-group-title">Online-Nutzer</div>
+        <div class="admin-list" id="adminOnlineList"></div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title">Gebannte Nutzer</div>
+        <div class="admin-list" id="adminBannedList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bann-Modal -->
+<div class="ban-modal-overlay" id="banModalOverlay">
+  <div class="ban-modal">
+    <h3 id="banModalTitle">Nutzer bannen</h3>
+    <label>Dauer (Minuten)</label>
+    <input type="number" id="banDuration" min="1" max="525600" value="60">
+    <label>Grund</label>
+    <textarea id="banReason" placeholder="Grund für den Bann…" maxlength="500"></textarea>
+    <div class="modal-actions">
+      <button class="cancel-btn" id="banCancel">Abbrechen</button>
+      <button class="confirm-btn" id="banConfirm">Bannen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Online-Liste Modal -->
+<div class="online-list-overlay" id="onlineListOverlay">
+  <div class="online-list-panel">
+    <h3>Online-Nutzer <button id="onlineListClose"><svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></h3>
+    <div class="admin-list" id="onlineListBody"></div>
+  </div>
+</div>
+
+<!-- Bann-Popup für gebannte User -->
+<div id="banPopup">
+  <div class="ban-popup-box">
+    <div class="ban-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>
+    </div>
+    <h2>Du wurdest gebannt!</h2>
+    <div class="ban-reason" id="banPopupReason">Grund: –</div>
+    <div class="ban-time" id="banPopupTime">Dauer: –</div>
+    <div class="ban-until" id="banPopupUntil"></div>
+    <button id="banPopupClose">Verstanden</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, push, onChildAdded, serverTimestamp, query, limitToLast, remove, onValue, onDisconnect, set, onChildRemoved }
+  import { getDatabase, ref, push, onChildAdded, serverTimestamp, query, limitToLast, remove, onValue, onDisconnect, set, onChildRemoved, get, update }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDQA4aAtKC-c0VJw1NC-Gau37zAb0h0LJY",
@@ -799,14 +1131,16 @@
   };
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
 
+  const ADMIN_EMAIL = "lzhenwei.dev@gmail.com";
   const GIPHY_API_KEY = "tgDR1Jq2TyKALF84X4aCE9QaMKTrHmLJ";
   const KLIPY_API_KEY = "qgMXXNoOA0WdY5aMYdihwxTJruLGy17r8M2FwSp2qbbgQ1DosIcbegoVfEl1JrfU";
 
-  // --- Partikel im Hintergrund ---
+  // --- Partikel ---
   (function createParticles() {
-    const count = 10;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < 10; i++) {
       const p = document.createElement('div');
       p.className = 'particle';
       const size = 8 + Math.random() * 26;
@@ -826,7 +1160,7 @@
   const inputEl = document.getElementById('messageInput');
   const sendBtn = document.getElementById('sendBtn');
   const statusEl = document.getElementById('status-text');
-  const nameDisplay = document.getElementById('nameDisplay');
+  const statusWrapper = document.getElementById('status');
   const imageBtn = document.getElementById('imageBtn');
   const gifBtn = document.getElementById('gifBtn');
   const audioBtn = document.getElementById('audioBtn');
@@ -846,6 +1180,29 @@
   const gifAttribution = document.getElementById('gifAttribution');
   const onlineCountEl = document.getElementById('online-count');
   const presenceBar = document.getElementById('presence-bar');
+  const loginHint = document.getElementById('loginHint');
+  const loginStatusText = document.getElementById('loginStatusText');
+  const loginBtn = document.getElementById('loginBtn');
+  const adminBtn = document.getElementById('adminBtn');
+  const adminOverlay = document.getElementById('adminOverlay');
+  const adminClose = document.getElementById('adminClose');
+  const adminOnlineList = document.getElementById('adminOnlineList');
+  const adminBannedList = document.getElementById('adminBannedList');
+  const banModalOverlay = document.getElementById('banModalOverlay');
+  const banModalTitle = document.getElementById('banModalTitle');
+  const banDuration = document.getElementById('banDuration');
+  const banReason = document.getElementById('banReason');
+  const banCancel = document.getElementById('banCancel');
+  const banConfirm = document.getElementById('banConfirm');
+  const banPopup = document.getElementById('banPopup');
+  const banPopupReason = document.getElementById('banPopupReason');
+  const banPopupTime = document.getElementById('banPopupTime');
+  const banPopupUntil = document.getElementById('banPopupUntil');
+  const banPopupClose = document.getElementById('banPopupClose');
+  const onlineListOverlay = document.getElementById('onlineListOverlay');
+  const onlineListClose = document.getElementById('onlineListClose');
+  const onlineListBody = document.getElementById('onlineListBody');
+  const toast = document.getElementById('toast');
 
   // Settings UI
   const settingsBtn = document.getElementById('settingsBtn');
@@ -859,15 +1216,55 @@
   const setShowTime = document.getElementById('setShowTime');
   const setShowPresence = document.getElementById('setShowPresence');
   const setGifProvider = document.getElementById('setGifProvider');
-  const setUserName = document.getElementById('setUserName');
   const resetSettings = document.getElementById('resetSettings');
   const accentSwatches = document.getElementById('accentSwatches');
 
-  // --- Hilfsfunktion: lange Namen kürzen ---
+  // --- State ---
+  let currentUser = null; // { uid, email, displayName, photoURL }
+  let isAdmin = false;
+  let userName = localStorage.getItem('chatUserName') || 'Gast';
+  let pendingImage = null;
+  let pendingAudio = null;
+  let banModalTarget = null; // { uid, name }
+  let currentBanInfo = null;
+
+  // --- Toast ---
+  let toastTimeout = null;
+  function showToast(msg, duration = 2500) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => toast.classList.remove('show'), duration);
+  }
+
+  // --- Hilfsfunktionen ---
   const NAME_DISPLAY_LIMIT = 40;
   function shortName(name) {
     if (!name) return '';
     return name.length > NAME_DISPLAY_LIMIT ? name.slice(0, NAME_DISPLAY_LIMIT) + '…' : name;
+  }
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+  function dataUrlBytes(dataUrl) {
+    const b64 = dataUrl.split(',')[1] || '';
+    return Math.round((b64.length * 3) / 4);
+  }
+  function formatDuration(sec) {
+    if (!sec || !isFinite(sec)) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function shadeColor(hex, percent) {
+    const num = parseInt(hex.replace('#', ''), 16);
+    const amt = Math.round(2.55 * percent);
+    const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+    const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amt));
+    const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
+    return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
   }
 
   // --- Einstellungen ---
@@ -886,12 +1283,9 @@
   try {
     const saved = JSON.parse(localStorage.getItem('chatSettings') || '{}');
     settings = { ...DEFAULTS, ...saved };
-  } catch (e) { /* ignore */ }
+  } catch (e) {}
 
-  function saveSettings() {
-    localStorage.setItem('chatSettings', JSON.stringify(settings));
-  }
-
+  function saveSettings() { localStorage.setItem('chatSettings', JSON.stringify(settings)); }
   function applyTheme() {
     let effective = settings.theme;
     if (effective === 'system') {
@@ -899,7 +1293,6 @@
     }
     document.documentElement.setAttribute('data-theme', effective);
   }
-
   function applySettings() {
     applyTheme();
     document.documentElement.style.setProperty('--accent', settings.accent);
@@ -916,7 +1309,6 @@
     setShowTime.checked = settings.showTime;
     setShowPresence.checked = settings.showPresence;
     setGifProvider.value = settings.gifProvider;
-    setUserName.value = userName;
     document.querySelectorAll('.color-swatch').forEach(s => {
       s.classList.toggle('active', s.dataset.color.toLowerCase() === settings.accent.toLowerCase());
     });
@@ -925,35 +1317,10 @@
     });
   }
 
-  function shadeColor(hex, percent) {
-    const num = parseInt(hex.replace('#', ''), 16);
-    const amt = Math.round(2.55 * percent);
-    const R = Math.max(0, Math.min(255, (num >> 16) + amt));
-    const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amt));
-    const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
-    return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
-  }
-
-  // --- Name (5 Mrd. Zeichen) ---
-  let userName = localStorage.getItem('chatUserName');
-  if (!userName) {
-    userName = prompt('Wie möchtest du im Chat heißen? (max. 5 Mrd. Zeichen)', 'Gast') || 'Gast';
-    userName = userName.trim().slice(0, 5000000000) || 'Gast';
-    localStorage.setItem('chatUserName', userName);
-  }
-  nameDisplay.textContent = shortName(userName);
-  nameDisplay.title = userName;
-
   // --- Settings-Events ---
-  settingsBtn.addEventListener('click', () => {
-    setUserName.value = userName;
-    settingsOverlay.classList.add('open');
-  });
+  settingsBtn.addEventListener('click', () => settingsOverlay.classList.add('open'));
   settingsClose.addEventListener('click', () => settingsOverlay.classList.remove('open'));
-  settingsOverlay.addEventListener('click', (e) => {
-    if (e.target === settingsOverlay) settingsOverlay.classList.remove('open');
-  });
-
+  settingsOverlay.addEventListener('click', (e) => { if (e.target === settingsOverlay) settingsOverlay.classList.remove('open'); });
   setTheme.addEventListener('change', () => { settings.theme = setTheme.value; saveSettings(); applySettings(); });
   setBubbleColor.addEventListener('input', () => { settings.bubbleColor = setBubbleColor.value; saveSettings(); applySettings(); });
   setFontSize.addEventListener('change', () => { settings.fontSize = setFontSize.value; saveSettings(); applySettings(); });
@@ -962,39 +1329,62 @@
   setShowTime.addEventListener('change', () => { settings.showTime = setShowTime.checked; saveSettings(); renderAllMessages(); });
   setShowPresence.addEventListener('change', () => { settings.showPresence = setShowPresence.checked; saveSettings(); applySettings(); });
   setGifProvider.addEventListener('change', () => {
-    settings.gifProvider = setGifProvider.value;
-    saveSettings();
+    settings.gifProvider = setGifProvider.value; saveSettings();
     document.querySelectorAll('input[name="gifProvider"]').forEach(r => r.checked = r.value === settings.gifProvider);
   });
-  setUserName.addEventListener('change', () => {
-    const newName = setUserName.value.trim().slice(0, 5000000000);
-    if (!newName) { setUserName.value = userName; return; }
-    userName = newName;
-    localStorage.setItem('chatUserName', userName);
-    nameDisplay.textContent = shortName(userName);
-    nameDisplay.title = userName;
-    renderAllMessages();
-    set(myPresenceRef, { name: userName, onlineAt: serverTimestamp() }).catch(() => {});
-  });
-
   accentSwatches.addEventListener('click', (e) => {
     const btn = e.target.closest('.color-swatch');
     if (!btn) return;
-    settings.accent = btn.dataset.color;
-    saveSettings();
-    applySettings();
+    settings.accent = btn.dataset.color; saveSettings(); applySettings();
   });
-
   resetSettings.addEventListener('click', () => {
     if (!confirm('Alle Einstellungen zurücksetzen?')) return;
-    settings = { ...DEFAULTS };
-    saveSettings();
-    applySettings();
-    renderAllMessages();
+    settings = { ...DEFAULTS }; saveSettings(); applySettings(); renderAllMessages();
   });
-
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (settings.theme === 'system') applyTheme();
+  });
+
+  // --- Auth ---
+  loginBtn.addEventListener('click', async () => {
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (err) {
+      showToast('Login fehlgeschlagen: ' + err.message);
+    }
+  });
+
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      currentUser = {
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName || user.email,
+        photoURL: user.photoURL
+      };
+      isAdmin = user.email === ADMIN_EMAIL;
+      userName = user.displayName || user.email || 'Gast';
+      localStorage.setItem('chatUserName', userName);
+      loginStatusText.innerHTML = `<img class="avatar" src="${user.photoURL || ''}" alt=""> <strong>${shortName(user.displayName || user.email)}</strong> ${isAdmin ? '<span class="admin-badge">Admin</span>' : ''}`;
+      loginBtn.textContent = 'Abmelden';
+      loginBtn.classList.add('logout-btn');
+      loginBtn.onclick = async () => { await signOut(auth); showToast('Abgemeldet'); };
+      adminBtn.style.display = isAdmin ? 'flex' : 'none';
+      // Präsenz aktualisieren
+      set(myPresenceRef, { name: userName, uid: currentUser.uid, email: currentUser.email, onlineAt: serverTimestamp() }).catch(() => {});
+      // Bann-Status prüfen
+      checkBanStatus();
+      renderAllMessages();
+    } else {
+      currentUser = null;
+      isAdmin = false;
+      loginStatusText.textContent = 'Nicht angemeldet – bitte anmelden';
+      loginBtn.textContent = 'Mit Google anmelden';
+      loginBtn.classList.remove('logout-btn');
+      loginBtn.onclick = async () => { try { await signInWithPopup(auth, provider); } catch (err) { showToast('Login fehlgeschlagen: ' + err.message); } };
+      adminBtn.style.display = 'none';
+      banPopup.classList.remove('open');
+    }
   });
 
   // --- Präsenz + Typing ---
@@ -1006,33 +1396,94 @@
   onValue(connectedRef, (snap) => {
     if (snap.val() === false) return;
     onDisconnect(myPresenceRef).remove().then(() => {
-      set(myPresenceRef, { name: userName, onlineAt: serverTimestamp() });
+      set(myPresenceRef, {
+        name: userName,
+        uid: currentUser?.uid || null,
+        email: currentUser?.email || null,
+        onlineAt: serverTimestamp()
+      });
     });
     onDisconnect(myTypingRef).remove();
   });
 
+  // Online-Liste
   onValue(ref(db, 'presence'), (snap) => {
-    const val = snap.val();
-    onlineCountEl.textContent = val ? Object.keys(val).length : 0;
+    const val = snap.val() || {};
+    const entries = Object.entries(val);
+    onlineCountEl.textContent = entries.length;
+    renderOnlineList(entries);
   });
 
-  // --- Typing-Logik (Senden) ---
-  let typingTimeout = null;
-  let isTyping = false;
+  function renderOnlineList(entries) {
+    onlineListBody.innerHTML = '';
+    if (entries.length === 0) {
+      onlineListBody.innerHTML = '<div class="empty-note">Niemand online</div>';
+      return;
+    }
+    entries.forEach(([sid, data]) => {
+      if (!data || !data.name) return;
+      const row = document.createElement('div');
+      row.className = 'admin-user-row';
+      const dot = document.createElement('span');
+      dot.className = 'u-dot';
+      const name = document.createElement('span');
+      name.className = 'u-name';
+      name.textContent = shortName(data.name);
+      name.title = data.name;
+      const status = document.createElement('span');
+      status.className = 'u-status';
+      status.textContent = data.email === ADMIN_EMAIL ? 'Admin' : 'online';
+      row.appendChild(dot); row.appendChild(name); row.appendChild(status);
+      onlineListBody.appendChild(row);
+    });
+    // Auch Admin-Panel aktualisieren
+    renderAdminOnlineList(entries);
+  }
 
+  function renderAdminOnlineList(entries) {
+    if (!isAdmin) return;
+    adminOnlineList.innerHTML = '';
+    if (entries.length === 0) {
+      adminOnlineList.innerHTML = '<div class="empty-note">Niemand online</div>';
+      return;
+    }
+    // Nach uid gruppieren (mehrere Sessions pro User möglich)
+    const byUid = new Map();
+    entries.forEach(([sid, data]) => {
+      if (!data || !data.name) return;
+      const key = data.uid || ('anon-' + sid);
+      if (!byUid.has(key)) byUid.set(key, { name: data.name, uid: data.uid, email: data.email, sessions: [] });
+      byUid.get(key).sessions.push(sid);
+    });
+    byUid.forEach((u, key) => {
+      const row = document.createElement('div');
+      row.className = 'admin-user-row';
+      const dot = document.createElement('span'); dot.className = 'u-dot';
+      const name = document.createElement('span'); name.className = 'u-name';
+      name.textContent = shortName(u.name) + (u.email === ADMIN_EMAIL ? ' 👑' : '');
+      name.title = u.name;
+      row.appendChild(dot); row.appendChild(name);
+      if (u.uid && u.email !== ADMIN_EMAIL) {
+        const banBtn = document.createElement('button');
+        banBtn.className = 'small-btn ban';
+        banBtn.textContent = 'Bannen';
+        banBtn.addEventListener('click', () => openBanModal(u.uid, u.name));
+        row.appendChild(banBtn);
+      }
+      adminOnlineList.appendChild(row);
+    });
+  }
+
+  // --- Typing ---
+  let typingTimeout = null, isTyping = false;
   function setTyping(active) {
     if (active === isTyping) return;
     isTyping = active;
-    if (active) {
-      set(myTypingRef, { name: userName, startedAt: serverTimestamp() }).catch(() => {});
-    } else {
-      remove(myTypingRef).catch(() => {});
-    }
+    if (active) set(myTypingRef, { name: userName, uid: currentUser?.uid || null, startedAt: serverTimestamp() }).catch(() => {});
+    else remove(myTypingRef).catch(() => {});
   }
-
   inputEl.addEventListener('input', () => {
-    const hasText = inputEl.value.trim().length > 0;
-    if (hasText) {
+    if (inputEl.value.trim().length > 0) {
       setTyping(true);
       clearTimeout(typingTimeout);
       typingTimeout = setTimeout(() => setTyping(false), 2500);
@@ -1042,34 +1493,18 @@
     }
   });
 
-  // --- Typing-Anzeige (Empfangen) ---
   const typingIndicator = document.createElement('div');
   typingIndicator.id = 'typing-indicator';
-  typingIndicator.innerHTML = `
-    <div id="typing-label"></div>
-    <div class="typing-bubble">
-      <span class="dot"></span>
-      <span class="dot"></span>
-      <span class="dot"></span>
-    </div>
-  `;
+  typingIndicator.innerHTML = `<div id="typing-label"></div><div class="typing-bubble"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
   messagesEl.parentNode.insertBefore(typingIndicator, gifSearchContainer);
-
   const typingLabel = typingIndicator.querySelector('#typing-label');
 
   function renderTyping(entries) {
-    if (entries.length === 0) {
-      typingIndicator.classList.remove('active');
-      return;
-    }
+    if (entries.length === 0) { typingIndicator.classList.remove('active'); return; }
     typingIndicator.classList.add('active');
-    if (entries.length === 1) {
-      typingLabel.textContent = `${shortName(entries[0].name)} schreibt…`;
-    } else if (entries.length === 2) {
-      typingLabel.textContent = `${shortName(entries[0].name)} und ${shortName(entries[1].name)} schreiben…`;
-    } else {
-      typingLabel.textContent = `${shortName(entries[0].name)} und ${entries.length - 1} weitere schreiben…`;
-    }
+    if (entries.length === 1) typingLabel.textContent = `${shortName(entries[0].name)} schreibt…`;
+    else if (entries.length === 2) typingLabel.textContent = `${shortName(entries[0].name)} und ${shortName(entries[1].name)} schreiben…`;
+    else typingLabel.textContent = `${shortName(entries[0].name)} und ${entries.length - 1} weitere schreiben…`;
   }
 
   onValue(ref(db, 'typing'), (snap) => {
@@ -1111,19 +1546,9 @@
       reader.readAsDataURL(file);
     });
   }
-  function formatBytes(bytes) {
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-  }
-  function dataUrlBytes(dataUrl) {
-    const b64 = dataUrl.split(',')[1] || '';
-    return Math.round((b64.length * 3) / 4);
-  }
 
-  // --- Audio-Kompression (unter 1 MB) ---
+  // --- Audio-Kompression ---
   async function compressAudio(file, maxBytes = 1000000) {
-    // 1. Datei einlesen und mit AudioContext dekodieren
     const arrayBuffer = await file.arrayBuffer();
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     const ctx = new AudioCtx();
@@ -1131,22 +1556,15 @@
     try {
       audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
     } catch (e) {
-      // Fallback: wenn Dekodierung nicht klappt (z.B. seltsames Format), Rohdatei senden
       if (file.size <= maxBytes) {
         const dataUrl = await blobToDataURL(file);
         return { dataUrl, duration: 0, bytes: file.size, fallback: true };
       }
       throw new Error('Audioformat konnte nicht verarbeitet werden.');
     }
-
-    // 2. Re-Encoding als Opus in WebM mit adaptiver Bitrate
     async function encode(bitrate) {
-      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-        ? 'audio/webm;codecs=opus'
-        : MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
       if (!mime) throw new Error('WebM-Aufnahme nicht unterstützt.');
-      const recorder = new MediaRecorder(ctx.createMediaStreamDestination(), { mimeType: mime, audioBitsPerSecond: bitrate });
-      // Wir leiten den AudioBuffer in einen MediaStream
       const dest = ctx.createMediaStreamDestination();
       const source = ctx.createBufferSource();
       source.buffer = audioBuffer;
@@ -1156,32 +1574,23 @@
       return new Promise((resolve, reject) => {
         rec.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
         rec.onerror = (e) => reject(e.error || new Error('Aufnahmefehler'));
-        rec.onstop = () => {
-          const blob = new Blob(chunks, { type: mime });
-          resolve(blob);
-        };
+        rec.onstop = () => resolve(new Blob(chunks, { type: mime }));
         source.onended = () => { if (rec.state !== 'inactive') rec.stop(); };
         rec.start();
         source.start(0);
       });
     }
-
-    let bitrate = 64000;
-    let blob = null;
+    let bitrate = 64000, blob = null;
     for (let i = 0; i < 6; i++) {
       blob = await encode(bitrate);
       if (blob.size <= maxBytes) break;
       bitrate = Math.max(8000, Math.floor(bitrate * 0.7));
     }
-    if (blob.size > maxBytes) {
-      throw new Error('Audio konnte nicht unter 1 MB komprimiert werden.');
-    }
-
+    if (blob.size > maxBytes) throw new Error('Audio konnte nicht unter 1 MB komprimiert werden.');
     const dataUrl = await blobToDataURL(blob);
     await ctx.close();
     return { dataUrl, duration: audioBuffer.duration, bytes: blob.size };
   }
-
   function blobToDataURL(blob) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -1191,9 +1600,6 @@
     });
   }
 
-  let pendingImage = null;
-  let pendingAudio = null;
-
   imageBtn.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files && fileInput.files[0];
@@ -1202,17 +1608,15 @@
     try {
       const { dataUrl, width, height } = await compressImage(file, 800, 0.6);
       const bytes = dataUrlBytes(dataUrl);
-      if (bytes > 2 * 1024 * 1024) { alert('Bild zu groß (' + formatBytes(bytes) + ').'); return; }
+      if (bytes > 2 * 1024 * 1024) { showToast('Bild zu groß (' + formatBytes(bytes) + ')'); return; }
       pendingImage = { dataUrl, width, height, bytes };
       pendingAudio = null;
-      previewImg.src = dataUrl;
-      previewImg.style.display = 'block';
-      previewAudio.style.display = 'none';
-      previewAudio.removeAttribute('src');
+      previewImg.src = dataUrl; previewImg.style.display = 'block';
+      previewAudio.style.display = 'none'; previewAudio.removeAttribute('src');
       previewInfo.textContent = `${width}×${height} · ${formatBytes(bytes)}`;
       imagePreview.style.display = 'flex';
       updateSendState();
-    } catch (err) { alert('Fehler: ' + err.message); }
+    } catch (err) { showToast('Fehler: ' + err.message); }
   });
 
   audioBtn.addEventListener('click', () => audioFileInput.click());
@@ -1229,65 +1633,94 @@
       const { dataUrl, duration, bytes } = await compressAudio(file, 1000000);
       pendingAudio = { dataUrl, duration, bytes };
       pendingImage = null;
-      previewAudio.src = dataUrl;
-      previewAudio.style.display = 'block';
+      previewAudio.src = dataUrl; previewAudio.style.display = 'block';
       previewInfo.textContent = `Audio · ${duration ? duration.toFixed(1) + 's · ' : ''}${formatBytes(bytes)}`;
       updateSendState();
     } catch (err) {
-      alert('Audio-Fehler: ' + err.message);
+      showToast('Audio-Fehler: ' + err.message);
       imagePreview.style.display = 'none';
-    } finally {
-      audioBtn.disabled = false;
-    }
+    } finally { audioBtn.disabled = false; }
   });
 
   removePreview.addEventListener('click', () => {
-    pendingImage = null;
-    pendingAudio = null;
-    previewImg.removeAttribute('src');
-    previewAudio.removeAttribute('src');
-    previewAudio.style.display = 'none';
-    previewImg.style.display = 'block';
+    pendingImage = null; pendingAudio = null;
+    previewImg.removeAttribute('src'); previewAudio.removeAttribute('src');
+    previewAudio.style.display = 'none'; previewImg.style.display = 'block';
     imagePreview.style.display = 'none';
     updateSendState();
   });
 
-  // --- Senden ---
   function updateSendState() {
     sendBtn.disabled = !(inputEl.value.trim() || pendingImage || pendingAudio);
   }
   inputEl.addEventListener('input', updateSendState);
   updateSendState();
 
+  // --- Bann-Prüfung ---
+  function checkBanStatus() {
+    if (!currentUser) { banPopup.classList.remove('open'); return; }
+    onValue(ref(db, 'bans/' + currentUser.uid), (snap) => {
+      const ban = snap.val();
+      if (!ban) {
+        banPopup.classList.remove('open');
+        currentBanInfo = null;
+        return;
+      }
+      const until = ban.until || 0;
+      if (until > Date.now()) {
+        currentBanInfo = ban;
+        showBanPopup(ban);
+      } else {
+        // abgelaufen -> entfernen
+        remove(ref(db, 'bans/' + currentUser.uid)).catch(() => {});
+        banPopup.classList.remove('open');
+        currentBanInfo = null;
+      }
+    });
+  }
+
+  function showBanPopup(ban) {
+    banPopupReason.textContent = 'Grund: ' + (ban.reason || 'Kein Grund angegeben');
+    const minutes = Math.max(1, Math.round((ban.until - Date.now()) / 60000));
+    banPopupTime.textContent = 'Dauer: noch ' + minutes + ' Minute' + (minutes === 1 ? '' : 'n');
+    banPopupUntil.textContent = 'Gebannt bis: ' + new Date(ban.until).toLocaleString('de-DE');
+    banPopup.classList.add('open');
+  }
+  banPopupClose.addEventListener('click', () => banPopup.classList.remove('open'));
+
+  // --- Senden (blockiert bei Bann) ---
   async function sendMessage() {
+    if (currentBanInfo && currentBanInfo.until > Date.now()) {
+      showBanPopup(currentBanInfo);
+      return;
+    }
+    if (!currentUser) { showToast('Bitte zuerst mit Google anmelden.'); return; }
     const text = inputEl.value.trim();
     const image = pendingImage;
     const audio = pendingAudio;
     if (!text && !image && !audio) return;
     sendBtn.disabled = true;
-    clearTimeout(typingTimeout);
-    setTyping(false);
-
-    const payload = { sender: userName, timestamp: serverTimestamp() };
+    clearTimeout(typingTimeout); setTyping(false);
+    const payload = {
+      sender: userName,
+      senderUid: currentUser.uid,
+      senderEmail: currentUser.email,
+      senderPhoto: currentUser.photoURL || null,
+      timestamp: serverTimestamp()
+    };
     if (text) payload.text = text;
     if (image) { payload.image = image.dataUrl; payload.imageBytes = image.bytes; }
     if (audio) { payload.audio = audio.dataUrl; payload.audioBytes = audio.bytes; payload.audioDuration = audio.duration; }
     try {
       await push(ref(db, 'messages'), payload);
       inputEl.value = '';
-      pendingImage = null;
-      pendingAudio = null;
-      previewImg.removeAttribute('src');
-      previewAudio.removeAttribute('src');
-      previewAudio.style.display = 'none';
-      previewImg.style.display = 'block';
+      pendingImage = null; pendingAudio = null;
+      previewImg.removeAttribute('src'); previewAudio.removeAttribute('src');
+      previewAudio.style.display = 'none'; previewImg.style.display = 'block';
       imagePreview.style.display = 'none';
       inputEl.focus();
-    } catch (err) {
-      alert('Senden fehlgeschlagen: ' + err.message);
-    } finally {
-      updateSendState();
-    }
+    } catch (err) { showToast('Senden fehlgeschlagen: ' + err.message); }
+    finally { updateSendState(); }
   }
   sendBtn.addEventListener('click', sendMessage);
   inputEl.addEventListener('keydown', (e) => {
@@ -1305,35 +1738,24 @@
     if (!isVisible) gifSearchInput.focus();
   });
   gifSearchBtn.addEventListener('click', searchGifs);
-  gifSearchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); searchGifs(); }
-  });
-
-  function getSelectedProvider() {
-    return document.querySelector('input[name="gifProvider"]:checked').value;
-  }
+  gifSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchGifs(); } });
+  function getSelectedProvider() { return document.querySelector('input[name="gifProvider"]:checked').value; }
 
   async function searchGifs() {
     const queryTerm = gifSearchInput.value.trim();
     if (!queryTerm) return;
-    const provider = getSelectedProvider();
-    gifResults.innerHTML = 'Lade...';
-    gifAttribution.textContent = '';
-
+    const providerId = getSelectedProvider();
+    gifResults.innerHTML = 'Lade...'; gifAttribution.textContent = '';
     try {
-      if (provider === 'giphy') {
+      if (providerId === 'giphy') {
         const url = `https://api.giphy.com/v1/gifs/search?api_key=${GIPHY_API_KEY}&q=${encodeURIComponent(queryTerm)}&limit=12&rating=g`;
-        const res = await fetch(url);
-        const data = await res.json();
+        const res = await fetch(url); const data = await res.json();
         gifResults.innerHTML = '';
         if (!data.data || data.data.length === 0) { gifResults.innerHTML = 'Keine GIFs gefunden.'; return; }
         data.data.forEach(gif => {
-          const item = document.createElement('div');
-          item.className = 'gif-item';
+          const item = document.createElement('div'); item.className = 'gif-item';
           const img = document.createElement('img');
-          img.src = gif.images.fixed_height_small.url;
-          img.alt = gif.title || 'GIF';
-          img.loading = 'lazy';
+          img.src = gif.images.fixed_height_small.url; img.alt = gif.title || 'GIF'; img.loading = 'lazy';
           item.appendChild(img);
           item.addEventListener('click', () => sendGifMessage(gif.images.original.url));
           gifResults.appendChild(item);
@@ -1341,8 +1763,7 @@
         gifAttribution.textContent = 'Powered by GIPHY';
       } else {
         const url = `https://api.klipy.com/api/v1/${KLIPY_API_KEY}/gifs/search?q=${encodeURIComponent(queryTerm)}&per_page=12`;
-        const res = await fetch(url);
-        const data = await res.json();
+        const res = await fetch(url); const data = await res.json();
         gifResults.innerHTML = '';
         const items = data.data?.data || [];
         if (items.length === 0) { gifResults.innerHTML = 'Keine GIFs gefunden.'; return; }
@@ -1350,12 +1771,9 @@
           const preview = item.file?.md?.gif?.url || item.file?.hd?.gif?.url;
           const full = item.file?.hd?.gif?.url || item.file?.md?.gif?.url || preview;
           if (preview && full) {
-            const wrap = document.createElement('div');
-            wrap.className = 'gif-item';
+            const wrap = document.createElement('div'); wrap.className = 'gif-item';
             const img = document.createElement('img');
-            img.src = preview;
-            img.alt = item.title || 'GIF';
-            img.loading = 'lazy';
+            img.src = preview; img.alt = item.title || 'GIF'; img.loading = 'lazy';
             wrap.appendChild(img);
             wrap.addEventListener('click', () => sendGifMessage(full));
             gifResults.appendChild(wrap);
@@ -1363,124 +1781,75 @@
         });
         gifAttribution.textContent = 'Powered by KLIPY';
       }
-    } catch (err) {
-      console.error(err);
-      gifResults.innerHTML = 'Fehler bei der Suche.';
-    }
+    } catch (err) { console.error(err); gifResults.innerHTML = 'Fehler bei der Suche.'; }
   }
 
   async function sendGifMessage(gifUrl) {
+    if (currentBanInfo && currentBanInfo.until > Date.now()) { showBanPopup(currentBanInfo); return; }
+    if (!currentUser) { showToast('Bitte zuerst mit Google anmelden.'); return; }
     gifSearchContainer.style.display = 'none';
-    gifResults.innerHTML = '';
-    gifSearchInput.value = '';
-    gifAttribution.textContent = '';
-    clearTimeout(typingTimeout);
-    setTyping(false);
+    gifResults.innerHTML = ''; gifSearchInput.value = ''; gifAttribution.textContent = '';
+    clearTimeout(typingTimeout); setTyping(false);
     try {
       await push(ref(db, 'messages'), {
         sender: userName,
+        senderUid: currentUser.uid,
+        senderEmail: currentUser.email,
+        senderPhoto: currentUser.photoURL || null,
         timestamp: serverTimestamp(),
         gifUrl: gifUrl
       });
-    } catch (err) {
-      alert('GIF konnte nicht gesendet werden: ' + err.message);
-    }
+    } catch (err) { showToast('GIF konnte nicht gesendet werden: ' + err.message); }
   }
 
-  // --- Audio-Player in Nachrichten ---
-  const audioInstances = new Map(); // key: msgId
-
+  // --- Audio-Player ---
+  const audioInstances = new Map();
   function buildAudioElement(dataUrl, duration, msgId) {
-    const wrap = document.createElement('div');
-    wrap.className = 'audio-msg';
-
-    const playBtn = document.createElement('button');
-    playBtn.className = 'audio-play-btn';
-    playBtn.title = 'Abspielen/Pausieren';
+    const wrap = document.createElement('div'); wrap.className = 'audio-msg';
+    const playBtn = document.createElement('button'); playBtn.className = 'audio-play-btn';
     const playIcon = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
     const pauseIcon = '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
     playBtn.innerHTML = playIcon;
-
-    const wave = document.createElement('div');
-    wave.className = 'audio-wave';
-    const barCount = 24;
-    for (let i = 0; i < barCount; i++) {
-      const bar = document.createElement('div');
-      bar.className = 'bar';
-      const h = 6 + Math.random() * 22;
-      bar.style.height = h + 'px';
+    const wave = document.createElement('div'); wave.className = 'audio-wave';
+    for (let i = 0; i < 24; i++) {
+      const bar = document.createElement('div'); bar.className = 'bar';
+      bar.style.height = (6 + Math.random() * 22) + 'px';
       bar.style.animationDelay = (i * 0.045) + 's';
       wave.appendChild(bar);
     }
-
-    const timeEl = document.createElement('span');
-    timeEl.className = 'audio-time';
+    const timeEl = document.createElement('span'); timeEl.className = 'audio-time';
     timeEl.textContent = formatDuration(duration || 0);
-
-    wrap.appendChild(playBtn);
-    wrap.appendChild(wave);
-    wrap.appendChild(timeEl);
-
-    const audio = new Audio(dataUrl);
-    audio.preload = 'metadata';
+    wrap.appendChild(playBtn); wrap.appendChild(wave); wrap.appendChild(timeEl);
+    const audio = new Audio(dataUrl); audio.preload = 'metadata';
     audioInstances.set(msgId, { audio, playBtn, wave, timeEl, playIcon, pauseIcon });
-
     function updateTime() {
       const cur = audio.currentTime;
       const dur = audio.duration || duration || 0;
       timeEl.textContent = formatDuration(cur) + ' / ' + formatDuration(dur);
     }
-
     playBtn.addEventListener('click', () => {
-      // Andere Audio-Instanzen pausieren
       audioInstances.forEach((inst, id) => {
         if (id !== msgId && !inst.audio.paused) {
-          inst.audio.pause();
-          inst.playBtn.innerHTML = inst.playIcon;
-          inst.wave.classList.remove('playing');
+          inst.audio.pause(); inst.playBtn.innerHTML = inst.playIcon; inst.wave.classList.remove('playing');
         }
       });
-      if (audio.paused) {
-        audio.play().catch(() => {});
-        playBtn.innerHTML = pauseIcon;
-        wave.classList.add('playing');
-      } else {
-        audio.pause();
-        playBtn.innerHTML = playIcon;
-        wave.classList.remove('playing');
-      }
+      if (audio.paused) { audio.play().catch(() => {}); playBtn.innerHTML = pauseIcon; wave.classList.add('playing'); }
+      else { audio.pause(); playBtn.innerHTML = playIcon; wave.classList.remove('playing'); }
     });
-
     wave.addEventListener('click', (e) => {
       const rect = wave.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
       const dur = audio.duration || duration || 0;
-      if (dur && isFinite(dur)) {
-        audio.currentTime = ratio * dur;
-        updateTime();
-      }
+      if (dur && isFinite(dur)) { audio.currentTime = ratio * dur; updateTime(); }
     });
-
     audio.addEventListener('timeupdate', updateTime);
     audio.addEventListener('loadedmetadata', updateTime);
     audio.addEventListener('ended', () => {
-      playBtn.innerHTML = playIcon;
-      wave.classList.remove('playing');
-      audio.currentTime = 0;
-      updateTime();
+      playBtn.innerHTML = playIcon; wave.classList.remove('playing');
+      audio.currentTime = 0; updateTime();
     });
-    audio.addEventListener('error', () => {
-      timeEl.textContent = 'Fehler';
-    });
-
+    audio.addEventListener('error', () => { timeEl.textContent = 'Fehler'; });
     return wrap;
-  }
-
-  function formatDuration(sec) {
-    if (!sec || !isFinite(sec)) return '0:00';
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    return m + ':' + (s < 10 ? '0' : '') + s;
   }
 
   // --- Nachrichten ---
@@ -1499,138 +1868,185 @@
     msgDiv.dataset.msgId = msgId;
     if (!animate) msgDiv.style.animation = 'none';
 
-    const meta = document.createElement('div');
-    meta.className = 'meta';
-    const time = data.timestamp
-      ? new Date(data.timestamp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
-      : '';
-    meta.textContent = settings.showTime ? `${shortName(data.sender)} · ${time}` : shortName(data.sender);
-    meta.title = data.sender;
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const time = data.timestamp ? new Date(data.timestamp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+    const metaSpan = document.createElement('span');
+    metaSpan.textContent = settings.showTime ? `${shortName(data.sender)} · ${time}` : shortName(data.sender);
+    metaSpan.title = data.sender;
+    meta.appendChild(metaSpan);
 
-    if (isOwn) {
+    if (data.senderEmail === ADMIN_EMAIL) {
+      const badge = document.createElement('span'); badge.className = 'admin-badge'; badge.textContent = 'Admin';
+      meta.appendChild(badge);
+    }
+
+    // Löschen: eigene Nachricht ODER Admin
+    if (isOwn || isAdmin) {
       const delBtn = document.createElement('button');
-      delBtn.className = 'delete-btn';
-      delBtn.title = 'Nachricht löschen';
+      delBtn.className = 'delete-btn'; delBtn.title = 'Nachricht löschen';
       delBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
-      delBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        deleteMessage(msgId, data.sender);
-      });
+      delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteMessage(msgId, data); });
       meta.appendChild(delBtn);
     }
 
-    const bubble = document.createElement('div');
-    bubble.className = 'bubble';
-
-    if (data.text) {
-      const t = document.createElement('div');
-      t.textContent = data.text;
-      bubble.appendChild(t);
+    // Bannen: Admin und Ziel ist nicht Admin und nicht man selbst
+    if (isAdmin && data.senderUid && data.senderEmail !== ADMIN_EMAIL && data.senderUid !== currentUser?.uid) {
+      const banBtn = document.createElement('button');
+      banBtn.className = 'ban-btn'; banBtn.title = 'Nutzer bannen';
+      banBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>';
+      banBtn.addEventListener('click', (e) => { e.stopPropagation(); openBanModal(data.senderUid, data.sender); });
+      meta.appendChild(banBtn);
     }
+
+    const bubble = document.createElement('div'); bubble.className = 'bubble';
+    if (data.text) { const t = document.createElement('div'); t.textContent = data.text; bubble.appendChild(t); }
     if (data.gifUrl) {
-      const img = document.createElement('img');
-      img.src = data.gifUrl;
-      img.alt = 'GIF';
-      img.loading = 'lazy';
-      img.addEventListener('click', () => {
-        overlayImg.src = data.gifUrl;
-        overlay.style.display = 'flex';
-      });
+      const img = document.createElement('img'); img.src = data.gifUrl; img.alt = 'GIF'; img.loading = 'lazy';
+      img.addEventListener('click', () => { overlayImg.src = data.gifUrl; overlay.style.display = 'flex'; });
       bubble.appendChild(img);
     }
     if (data.image && data.image.startsWith('data:image/')) {
-      const img = document.createElement('img');
-      img.src = data.image;
-      img.alt = 'Bild';
-      img.loading = 'lazy';
-      img.addEventListener('click', () => {
-        overlayImg.src = data.image;
-        overlay.style.display = 'flex';
-      });
+      const img = document.createElement('img'); img.src = data.image; img.alt = 'Bild'; img.loading = 'lazy';
+      img.addEventListener('click', () => { overlayImg.src = data.image; overlay.style.display = 'flex'; });
       bubble.appendChild(img);
     }
     if (data.audio) {
-      const audioEl = buildAudioElement(data.audio, data.audioDuration, msgId);
-      bubble.appendChild(audioEl);
+      bubble.appendChild(buildAudioElement(data.audio, data.audioDuration, msgId));
     }
 
-    msgDiv.appendChild(meta);
-    msgDiv.appendChild(bubble);
+    msgDiv.appendChild(meta); msgDiv.appendChild(bubble);
     messagesEl.appendChild(msgDiv);
 
-    if (firstLoad) {
-      firstLoad = false;
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    } else {
+    if (firstLoad) { firstLoad = false; messagesEl.scrollTop = messagesEl.scrollHeight; }
+    else {
       const near = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 120;
       if (near || isOwn) messagesEl.scrollTop = messagesEl.scrollHeight;
     }
   }
 
   function renderAllMessages() {
-    // Audio-Instanzen stoppen und leeren
     audioInstances.forEach(inst => { try { inst.audio.pause(); } catch {} });
     audioInstances.clear();
     messagesEl.innerHTML = '';
     renderedIds.clear();
-    messageDataCache.forEach((data, msgId) => {
-      renderMessage(data, msgId, data.sender === userName, false);
-    });
+    messageDataCache.forEach((data, msgId) => renderMessage(data, msgId, data.sender === userName, false));
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
-  async function deleteMessage(msgId, sender) {
-    if (sender !== userName) {
-      alert('Du kannst nur deine eigenen Nachrichten löschen.');
-      return;
-    }
+  async function deleteMessage(msgId, data) {
+    const isOwnMsg = data.senderUid && currentUser && data.senderUid === currentUser.uid;
+    if (!isOwnMsg && !isAdmin) { showToast('Du kannst nur deine eigenen Nachrichten löschen.'); return; }
     if (!confirm('Diese Nachricht wirklich löschen?')) return;
     try {
       await remove(ref(db, 'messages/' + msgId));
       const el = messagesEl.querySelector(`[data-msg-id="${msgId}"]`);
       if (el) el.remove();
-      renderedIds.delete(msgId);
-      messageDataCache.delete(msgId);
+      renderedIds.delete(msgId); messageDataCache.delete(msgId);
       const inst = audioInstances.get(msgId);
       if (inst) { try { inst.audio.pause(); } catch {} audioInstances.delete(msgId); }
-    } catch (err) {
-      alert('Löschen fehlgeschlagen: ' + err.message);
-    }
+      showToast('Nachricht gelöscht');
+    } catch (err) { showToast('Löschen fehlgeschlagen: ' + err.message); }
   }
 
   onChildAdded(messagesRef, (snapshot) => {
-    const data = snapshot.val();
-    if (!data) return;
-    renderMessage(data, snapshot.key, data.sender === userName, true);
-  }, (error) => {
-    statusEl.textContent = 'Fehler: ' + error.message;
-  });
+    const data = snapshot.val(); if (!data) return;
+    renderMessage(data, snapshot.key, data.senderUid ? data.senderUid === currentUser?.uid : data.sender === userName, true);
+  }, (error) => { statusEl.textContent = 'Fehler: ' + error.message; });
 
   onChildRemoved(messagesRef, (snapshot) => {
     const msgId = snapshot.key;
     const el = messagesEl.querySelector(`[data-msg-id="${msgId}"]`);
     if (el) el.remove();
-    renderedIds.delete(msgId);
-    messageDataCache.delete(msgId);
+    renderedIds.delete(msgId); messageDataCache.delete(msgId);
     const inst = audioInstances.get(msgId);
     if (inst) { try { inst.audio.pause(); } catch {} audioInstances.delete(msgId); }
   });
 
-  overlay.addEventListener('click', () => {
-    overlay.style.display = 'none';
-    overlayImg.removeAttribute('src');
-  });
-
+  overlay.addEventListener('click', () => { overlay.style.display = 'none'; overlayImg.removeAttribute('src'); });
   window.addEventListener('beforeunload', () => {
     remove(myTypingRef).catch(() => {});
     audioInstances.forEach(inst => { try { inst.audio.pause(); } catch {} });
   });
 
-  // --- Initial anwenden ---
+  // --- Admin: Bann-Modal ---
+  function openBanModal(uid, name) {
+    if (!isAdmin) return;
+    banModalTarget = { uid, name };
+    banModalTitle.textContent = `Nutzer bannen: ${shortName(name)}`;
+    banDuration.value = 60;
+    banReason.value = '';
+    banModalOverlay.classList.add('open');
+    banReason.focus();
+  }
+  banCancel.addEventListener('click', () => banModalOverlay.classList.remove('open'));
+  banModalOverlay.addEventListener('click', (e) => { if (e.target === banModalOverlay) banModalOverlay.classList.remove('open'); });
+  banConfirm.addEventListener('click', async () => {
+    if (!isAdmin || !banModalTarget) return;
+    const minutes = Math.max(1, parseInt(banDuration.value, 10) || 60);
+    const reason = banReason.value.trim().slice(0, 500) || 'Kein Grund angegeben';
+    const until = Date.now() + minutes * 60000;
+    try {
+      await set(ref(db, 'bans/' + banModalTarget.uid), {
+        reason,
+        until,
+        bannedAt: serverTimestamp(),
+        bannedBy: currentUser.email,
+        userName: banModalTarget.name
+      });
+      showToast(`Nutzer für ${minutes} Min. gebannt`);
+      banModalOverlay.classList.remove('open');
+      banModalTarget = null;
+    } catch (err) { showToast('Bannen fehlgeschlagen: ' + err.message); }
+  });
+
+  // --- Admin: Bann-Liste ---
+  onValue(ref(db, 'bans'), (snap) => {
+    if (!isAdmin) return;
+    const val = snap.val() || {};
+    const now = Date.now();
+    const active = Object.entries(val).filter(([, b]) => b && b.until > now);
+    adminBannedList.innerHTML = '';
+    if (active.length === 0) {
+      adminBannedList.innerHTML = '<div class="empty-note">Keine aktiven Banns</div>';
+      return;
+    }
+    active.forEach(([uid, ban]) => {
+      const row = document.createElement('div'); row.className = 'admin-user-row';
+      const name = document.createElement('span'); name.className = 'u-name';
+      name.textContent = shortName(ban.userName || uid);
+      name.title = ban.userName || uid;
+      const status = document.createElement('span'); status.className = 'u-status';
+      const mins = Math.max(1, Math.round((ban.until - now) / 60000));
+      status.textContent = `noch ${mins} Min · ${ban.reason || ''}`;
+      status.title = ban.reason || '';
+      const unbanBtn = document.createElement('button'); unbanBtn.className = 'small-btn unban'; unbanBtn.textContent = 'Unban';
+      unbanBtn.addEventListener('click', async () => {
+        try {
+          await remove(ref(db, 'bans/' + uid));
+          showToast('Nutzer entbannt');
+        } catch (err) { showToast('Unban fehlgeschlagen: ' + err.message); }
+      });
+      row.appendChild(name); row.appendChild(status); row.appendChild(unbanBtn);
+      adminBannedList.appendChild(row);
+    });
+  });
+
+  // --- Admin-Panel öffnen/schließen ---
+  adminBtn.addEventListener('click', () => {
+    if (!isAdmin) return;
+    adminOverlay.classList.add('open');
+  });
+  adminClose.addEventListener('click', () => adminOverlay.classList.remove('open'));
+  adminOverlay.addEventListener('click', (e) => { if (e.target === adminOverlay) adminOverlay.classList.remove('open'); });
+
+  // --- Online-Liste Modal ---
+  presenceBar.addEventListener('click', () => onlineListOverlay.classList.add('open'));
+  onlineListClose.addEventListener('click', () => onlineListOverlay.classList.remove('open'));
+  onlineListOverlay.addEventListener('click', (e) => { if (e.target === onlineListOverlay) onlineListOverlay.classList.remove('open'); });
+
+  // --- Init ---
   applySettings();
-  setTimeout(() => { statusEl.textContent = 'online'; }, 1500);
-  const statusWrapper = document.getElementById('status');
-  setTimeout(() => { statusWrapper.classList.add('online'); }, 1500);
+  setTimeout(() => { statusEl.textContent = 'online'; statusWrapper.classList.add('online'); }, 1500);
 </script>
 </body>
 </html>
