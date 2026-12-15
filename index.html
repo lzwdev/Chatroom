@@ -312,8 +312,8 @@
       text-transform: uppercase;
       letter-spacing: 0.4px;
     }
-    .banned-badge {
-      background: #555;
+    .guest-badge {
+      background: #999;
       color: #fff;
       font-size: 9px;
       font-weight: 700;
@@ -782,7 +782,7 @@
     .ban-modal .cancel-btn { background: var(--bg-messages); color: var(--text-main); }
     .ban-modal .confirm-btn { background: #e74c3c; color: white; }
 
-    /* ---------- Bann-Popup für gebannte User ---------- */
+    /* ---------- Bann-Popup ---------- */
     #banPopup {
       position: fixed;
       inset: 0;
@@ -920,7 +920,7 @@
 
   <div class="login-hint" id="loginHint">
     <div class="user-info">
-      <span id="loginStatusText">Nicht angemeldet – bitte anmelden</span>
+      <span id="loginStatusText">Nicht angemeldet – du schreibst als Gast</span>
     </div>
     <button id="loginBtn">Mit Google anmelden</button>
   </div>
@@ -1046,6 +1046,13 @@
           </select>
         </div>
       </div>
+      <div class="settings-group">
+        <div class="settings-group-title">Profil</div>
+        <div class="setting-row">
+          <label>Anzeigename (Gast)</label>
+          <input type="text" id="setUserName" maxlength="5000000000">
+        </div>
+      </div>
       <button class="settings-reset" id="resetSettings">Alle Einstellungen zurücksetzen</button>
     </div>
   </div>
@@ -1096,7 +1103,7 @@
   </div>
 </div>
 
-<!-- Bann-Popup für gebannte User -->
+<!-- Bann-Popup -->
 <div id="banPopup">
   <div class="ban-popup-box">
     <div class="ban-icon">
@@ -1114,7 +1121,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, push, onChildAdded, serverTimestamp, query, limitToLast, remove, onValue, onDisconnect, set, onChildRemoved, get, update }
+  import { getDatabase, ref, push, onChildAdded, serverTimestamp, query, limitToLast, remove, onValue, onDisconnect, set, onChildRemoved }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -1180,7 +1187,6 @@
   const gifAttribution = document.getElementById('gifAttribution');
   const onlineCountEl = document.getElementById('online-count');
   const presenceBar = document.getElementById('presence-bar');
-  const loginHint = document.getElementById('loginHint');
   const loginStatusText = document.getElementById('loginStatusText');
   const loginBtn = document.getElementById('loginBtn');
   const adminBtn = document.getElementById('adminBtn');
@@ -1216,17 +1222,23 @@
   const setShowTime = document.getElementById('setShowTime');
   const setShowPresence = document.getElementById('setShowPresence');
   const setGifProvider = document.getElementById('setGifProvider');
+  const setUserName = document.getElementById('setUserName');
   const resetSettings = document.getElementById('resetSettings');
   const accentSwatches = document.getElementById('accentSwatches');
 
   // --- State ---
-  let currentUser = null; // { uid, email, displayName, photoURL }
+  let currentUser = null;
   let isAdmin = false;
   let userName = localStorage.getItem('chatUserName') || 'Gast';
   let pendingImage = null;
   let pendingAudio = null;
-  let banModalTarget = null; // { uid, name }
+  let banModalTarget = null;
   let currentBanInfo = null;
+  const guestId = localStorage.getItem('chatGuestId') || (() => {
+    const id = 'guest-' + Math.random().toString(36).substring(2, 12);
+    localStorage.setItem('chatGuestId', id);
+    return id;
+  })();
 
   // --- Toast ---
   let toastTimeout = null;
@@ -1266,18 +1278,16 @@
     const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
     return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
   }
+  // Eindeutige Kennung für Bann-Prüfung: UID wenn angemeldet, sonst Guest-ID
+  function getMyBanKey() {
+    return currentUser?.uid || guestId;
+  }
 
   // --- Einstellungen ---
   const DEFAULTS = {
-    theme: 'system',
-    accent: '#1877f2',
-    bubbleColor: '#1877f2',
-    fontSize: '14',
-    chatWidth: '900',
-    enterMode: 'enter',
-    showTime: true,
-    showPresence: true,
-    gifProvider: 'giphy'
+    theme: 'system', accent: '#1877f2', bubbleColor: '#1877f2',
+    fontSize: '14', chatWidth: '900', enterMode: 'enter',
+    showTime: true, showPresence: true, gifProvider: 'giphy'
   };
   let settings = { ...DEFAULTS };
   try {
@@ -1288,9 +1298,7 @@
   function saveSettings() { localStorage.setItem('chatSettings', JSON.stringify(settings)); }
   function applyTheme() {
     let effective = settings.theme;
-    if (effective === 'system') {
-      effective = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
+    if (effective === 'system') effective = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', effective);
   }
   function applySettings() {
@@ -1309,6 +1317,7 @@
     setShowTime.checked = settings.showTime;
     setShowPresence.checked = settings.showPresence;
     setGifProvider.value = settings.gifProvider;
+    if (!currentUser) setUserName.value = userName;
     document.querySelectorAll('.color-swatch').forEach(s => {
       s.classList.toggle('active', s.dataset.color.toLowerCase() === settings.accent.toLowerCase());
     });
@@ -1317,7 +1326,6 @@
     });
   }
 
-  // --- Settings-Events ---
   settingsBtn.addEventListener('click', () => settingsOverlay.classList.add('open'));
   settingsClose.addEventListener('click', () => settingsOverlay.classList.remove('open'));
   settingsOverlay.addEventListener('click', (e) => { if (e.target === settingsOverlay) settingsOverlay.classList.remove('open'); });
@@ -1345,46 +1353,55 @@
     if (settings.theme === 'system') applyTheme();
   });
 
-  // --- Auth ---
-  loginBtn.addEventListener('click', async () => {
-    try {
-      await signInWithPopup(auth, provider);
-    } catch (err) {
-      showToast('Login fehlgeschlagen: ' + err.message);
-    }
+  // Gast-Namen ändern (nur wenn nicht angemeldet)
+  setUserName.addEventListener('change', () => {
+    if (currentUser) { setUserName.value = userName; return; }
+    const newName = setUserName.value.trim().slice(0, 5000000000) || 'Gast';
+    userName = newName;
+    localStorage.setItem('chatUserName', userName);
+    updatePresence();
+    renderAllMessages();
   });
 
-  onAuthStateChanged(auth, async (user) => {
-    if (user) {
-      currentUser = {
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName || user.email,
-        photoURL: user.photoURL
-      };
-      isAdmin = user.email === ADMIN_EMAIL;
-      userName = user.displayName || user.email || 'Gast';
-      localStorage.setItem('chatUserName', userName);
-      loginStatusText.innerHTML = `<img class="avatar" src="${user.photoURL || ''}" alt=""> <strong>${shortName(user.displayName || user.email)}</strong> ${isAdmin ? '<span class="admin-badge">Admin</span>' : ''}`;
+  // --- Auth (optional) ---
+  function updateLoginUI() {
+    if (currentUser) {
+      loginStatusText.innerHTML = `<img class="avatar" src="${currentUser.photoURL || ''}" alt=""> <strong>${shortName(currentUser.displayName || currentUser.email)}</strong> ${isAdmin ? '<span class="admin-badge">Admin</span>' : ''}`;
       loginBtn.textContent = 'Abmelden';
       loginBtn.classList.add('logout-btn');
       loginBtn.onclick = async () => { await signOut(auth); showToast('Abgemeldet'); };
       adminBtn.style.display = isAdmin ? 'flex' : 'none';
-      // Präsenz aktualisieren
-      set(myPresenceRef, { name: userName, uid: currentUser.uid, email: currentUser.email, onlineAt: serverTimestamp() }).catch(() => {});
-      // Bann-Status prüfen
-      checkBanStatus();
-      renderAllMessages();
+      setUserName.disabled = true;
+      setUserName.title = 'Als angemeldeter Nutzer wird der Google-Name verwendet';
+    } else {
+      loginStatusText.textContent = 'Nicht angemeldet – du schreibst als Gast';
+      loginBtn.textContent = 'Mit Google anmelden';
+      loginBtn.classList.remove('logout-btn');
+      loginBtn.onclick = async () => {
+        try { await signInWithPopup(auth, provider); }
+        catch (err) { showToast('Login fehlgeschlagen: ' + err.message); }
+      };
+      adminBtn.style.display = 'none';
+      setUserName.disabled = false;
+      setUserName.title = '';
+    }
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      currentUser = { uid: user.uid, email: user.email, displayName: user.displayName || user.email, photoURL: user.photoURL };
+      isAdmin = user.email === ADMIN_EMAIL;
+      userName = user.displayName || user.email || 'Gast';
+      localStorage.setItem('chatUserName', userName);
     } else {
       currentUser = null;
       isAdmin = false;
-      loginStatusText.textContent = 'Nicht angemeldet – bitte anmelden';
-      loginBtn.textContent = 'Mit Google anmelden';
-      loginBtn.classList.remove('logout-btn');
-      loginBtn.onclick = async () => { try { await signInWithPopup(auth, provider); } catch (err) { showToast('Login fehlgeschlagen: ' + err.message); } };
-      adminBtn.style.display = 'none';
-      banPopup.classList.remove('open');
+      userName = localStorage.getItem('chatUserName') || 'Gast';
     }
+    updateLoginUI();
+    updatePresence();
+    checkBanStatus();
+    renderAllMessages();
   });
 
   // --- Präsenz + Typing ---
@@ -1393,20 +1410,23 @@
   const myPresenceRef = ref(db, 'presence/' + sessionId);
   const myTypingRef = ref(db, 'typing/' + sessionId);
 
+  function updatePresence() {
+    const data = {
+      name: userName,
+      uid: currentUser?.uid || null,
+      email: currentUser?.email || null,
+      guestId: currentUser ? null : guestId,
+      onlineAt: serverTimestamp()
+    };
+    set(myPresenceRef, data).catch(() => {});
+  }
+
   onValue(connectedRef, (snap) => {
     if (snap.val() === false) return;
-    onDisconnect(myPresenceRef).remove().then(() => {
-      set(myPresenceRef, {
-        name: userName,
-        uid: currentUser?.uid || null,
-        email: currentUser?.email || null,
-        onlineAt: serverTimestamp()
-      });
-    });
+    onDisconnect(myPresenceRef).remove().then(() => updatePresence());
     onDisconnect(myTypingRef).remove();
   });
 
-  // Online-Liste
   onValue(ref(db, 'presence'), (snap) => {
     const val = snap.val() || {};
     const entries = Object.entries(val);
@@ -1422,21 +1442,16 @@
     }
     entries.forEach(([sid, data]) => {
       if (!data || !data.name) return;
-      const row = document.createElement('div');
-      row.className = 'admin-user-row';
-      const dot = document.createElement('span');
-      dot.className = 'u-dot';
-      const name = document.createElement('span');
-      name.className = 'u-name';
+      const row = document.createElement('div'); row.className = 'admin-user-row';
+      const dot = document.createElement('span'); dot.className = 'u-dot';
+      const name = document.createElement('span'); name.className = 'u-name';
       name.textContent = shortName(data.name);
       name.title = data.name;
-      const status = document.createElement('span');
-      status.className = 'u-status';
-      status.textContent = data.email === ADMIN_EMAIL ? 'Admin' : 'online';
+      const status = document.createElement('span'); status.className = 'u-status';
+      status.textContent = data.email === ADMIN_EMAIL ? 'Admin' : (data.email ? 'angemeldet' : 'Gast');
       row.appendChild(dot); row.appendChild(name); row.appendChild(status);
       onlineListBody.appendChild(row);
     });
-    // Auch Admin-Panel aktualisieren
     renderAdminOnlineList(entries);
   }
 
@@ -1447,27 +1462,23 @@
       adminOnlineList.innerHTML = '<div class="empty-note">Niemand online</div>';
       return;
     }
-    // Nach uid gruppieren (mehrere Sessions pro User möglich)
-    const byUid = new Map();
+    const byKey = new Map();
     entries.forEach(([sid, data]) => {
       if (!data || !data.name) return;
-      const key = data.uid || ('anon-' + sid);
-      if (!byUid.has(key)) byUid.set(key, { name: data.name, uid: data.uid, email: data.email, sessions: [] });
-      byUid.get(key).sessions.push(sid);
+      const key = data.uid || data.guestId || ('anon-' + sid);
+      if (!byKey.has(key)) byKey.set(key, { name: data.name, uid: data.uid, guestId: data.guestId, email: data.email });
     });
-    byUid.forEach((u, key) => {
-      const row = document.createElement('div');
-      row.className = 'admin-user-row';
+    byKey.forEach((u, key) => {
+      const row = document.createElement('div'); row.className = 'admin-user-row';
       const dot = document.createElement('span'); dot.className = 'u-dot';
       const name = document.createElement('span'); name.className = 'u-name';
-      name.textContent = shortName(u.name) + (u.email === ADMIN_EMAIL ? ' 👑' : '');
+      name.textContent = shortName(u.name) + (u.email === ADMIN_EMAIL ? ' 👑' : '') + (!u.uid ? ' (Gast)' : '');
       name.title = u.name;
       row.appendChild(dot); row.appendChild(name);
-      if (u.uid && u.email !== ADMIN_EMAIL) {
-        const banBtn = document.createElement('button');
-        banBtn.className = 'small-btn ban';
-        banBtn.textContent = 'Bannen';
-        banBtn.addEventListener('click', () => openBanModal(u.uid, u.name));
+      const targetKey = u.uid || u.guestId;
+      if (targetKey && u.email !== ADMIN_EMAIL && targetKey !== (currentUser?.uid || guestId)) {
+        const banBtn = document.createElement('button'); banBtn.className = 'small-btn ban'; banBtn.textContent = 'Bannen';
+        banBtn.addEventListener('click', () => openBanModal(targetKey, u.name));
         row.appendChild(banBtn);
       }
       adminOnlineList.appendChild(row);
@@ -1479,7 +1490,7 @@
   function setTyping(active) {
     if (active === isTyping) return;
     isTyping = active;
-    if (active) set(myTypingRef, { name: userName, uid: currentUser?.uid || null, startedAt: serverTimestamp() }).catch(() => {});
+    if (active) set(myTypingRef, { name: userName, startedAt: serverTimestamp() }).catch(() => {});
     else remove(myTypingRef).catch(() => {});
   }
   inputEl.addEventListener('input', () => {
@@ -1488,8 +1499,7 @@
       clearTimeout(typingTimeout);
       typingTimeout = setTimeout(() => setTyping(false), 2500);
     } else {
-      clearTimeout(typingTimeout);
-      setTyping(false);
+      clearTimeout(typingTimeout); setTyping(false);
     }
   });
 
@@ -1576,8 +1586,7 @@
         rec.onerror = (e) => reject(e.error || new Error('Aufnahmefehler'));
         rec.onstop = () => resolve(new Blob(chunks, { type: mime }));
         source.onended = () => { if (rec.state !== 'inactive') rec.stop(); };
-        rec.start();
-        source.start(0);
+        rec.start(); source.start(0);
       });
     }
     let bitrate = 64000, blob = null;
@@ -1609,13 +1618,11 @@
       const { dataUrl, width, height } = await compressImage(file, 800, 0.6);
       const bytes = dataUrlBytes(dataUrl);
       if (bytes > 2 * 1024 * 1024) { showToast('Bild zu groß (' + formatBytes(bytes) + ')'); return; }
-      pendingImage = { dataUrl, width, height, bytes };
-      pendingAudio = null;
+      pendingImage = { dataUrl, width, height, bytes }; pendingAudio = null;
       previewImg.src = dataUrl; previewImg.style.display = 'block';
       previewAudio.style.display = 'none'; previewAudio.removeAttribute('src');
       previewInfo.textContent = `${width}×${height} · ${formatBytes(bytes)}`;
-      imagePreview.style.display = 'flex';
-      updateSendState();
+      imagePreview.style.display = 'flex'; updateSendState();
     } catch (err) { showToast('Fehler: ' + err.message); }
   });
 
@@ -1626,19 +1633,15 @@
     if (!file || !file.type.startsWith('audio/')) return;
     audioBtn.disabled = true;
     previewInfo.textContent = 'Audio wird komprimiert…';
-    imagePreview.style.display = 'flex';
-    previewImg.style.display = 'none';
-    previewAudio.style.display = 'none';
+    imagePreview.style.display = 'flex'; previewImg.style.display = 'none'; previewAudio.style.display = 'none';
     try {
       const { dataUrl, duration, bytes } = await compressAudio(file, 1000000);
-      pendingAudio = { dataUrl, duration, bytes };
-      pendingImage = null;
+      pendingAudio = { dataUrl, duration, bytes }; pendingImage = null;
       previewAudio.src = dataUrl; previewAudio.style.display = 'block';
       previewInfo.textContent = `Audio · ${duration ? duration.toFixed(1) + 's · ' : ''}${formatBytes(bytes)}`;
       updateSendState();
     } catch (err) {
-      showToast('Audio-Fehler: ' + err.message);
-      imagePreview.style.display = 'none';
+      showToast('Audio-Fehler: ' + err.message); imagePreview.style.display = 'none';
     } finally { audioBtn.disabled = false; }
   });
 
@@ -1646,8 +1649,7 @@
     pendingImage = null; pendingAudio = null;
     previewImg.removeAttribute('src'); previewAudio.removeAttribute('src');
     previewAudio.style.display = 'none'; previewImg.style.display = 'block';
-    imagePreview.style.display = 'none';
-    updateSendState();
+    imagePreview.style.display = 'none'; updateSendState();
   });
 
   function updateSendState() {
@@ -1658,27 +1660,21 @@
 
   // --- Bann-Prüfung ---
   function checkBanStatus() {
-    if (!currentUser) { banPopup.classList.remove('open'); return; }
-    onValue(ref(db, 'bans/' + currentUser.uid), (snap) => {
+    const key = getMyBanKey();
+    if (!key) { banPopup.classList.remove('open'); return; }
+    onValue(ref(db, 'bans/' + key), (snap) => {
       const ban = snap.val();
-      if (!ban) {
-        banPopup.classList.remove('open');
-        currentBanInfo = null;
-        return;
-      }
+      if (!ban) { banPopup.classList.remove('open'); currentBanInfo = null; return; }
       const until = ban.until || 0;
       if (until > Date.now()) {
         currentBanInfo = ban;
         showBanPopup(ban);
       } else {
-        // abgelaufen -> entfernen
-        remove(ref(db, 'bans/' + currentUser.uid)).catch(() => {});
-        banPopup.classList.remove('open');
-        currentBanInfo = null;
+        remove(ref(db, 'bans/' + key)).catch(() => {});
+        banPopup.classList.remove('open'); currentBanInfo = null;
       }
     });
   }
-
   function showBanPopup(ban) {
     banPopupReason.textContent = 'Grund: ' + (ban.reason || 'Kein Grund angegeben');
     const minutes = Math.max(1, Math.round((ban.until - Date.now()) / 60000));
@@ -1688,13 +1684,9 @@
   }
   banPopupClose.addEventListener('click', () => banPopup.classList.remove('open'));
 
-  // --- Senden (blockiert bei Bann) ---
+  // --- Senden (Gast oder angemeldet, Bann blockiert) ---
   async function sendMessage() {
-    if (currentBanInfo && currentBanInfo.until > Date.now()) {
-      showBanPopup(currentBanInfo);
-      return;
-    }
-    if (!currentUser) { showToast('Bitte zuerst mit Google anmelden.'); return; }
+    if (currentBanInfo && currentBanInfo.until > Date.now()) { showBanPopup(currentBanInfo); return; }
     const text = inputEl.value.trim();
     const image = pendingImage;
     const audio = pendingAudio;
@@ -1703,9 +1695,10 @@
     clearTimeout(typingTimeout); setTyping(false);
     const payload = {
       sender: userName,
-      senderUid: currentUser.uid,
-      senderEmail: currentUser.email,
-      senderPhoto: currentUser.photoURL || null,
+      senderUid: currentUser?.uid || null,
+      senderGuestId: currentUser ? null : guestId,
+      senderEmail: currentUser?.email || null,
+      senderPhoto: currentUser?.photoURL || null,
       timestamp: serverTimestamp()
     };
     if (text) payload.text = text;
@@ -1786,16 +1779,16 @@
 
   async function sendGifMessage(gifUrl) {
     if (currentBanInfo && currentBanInfo.until > Date.now()) { showBanPopup(currentBanInfo); return; }
-    if (!currentUser) { showToast('Bitte zuerst mit Google anmelden.'); return; }
     gifSearchContainer.style.display = 'none';
     gifResults.innerHTML = ''; gifSearchInput.value = ''; gifAttribution.textContent = '';
     clearTimeout(typingTimeout); setTyping(false);
     try {
       await push(ref(db, 'messages'), {
         sender: userName,
-        senderUid: currentUser.uid,
-        senderEmail: currentUser.email,
-        senderPhoto: currentUser.photoURL || null,
+        senderUid: currentUser?.uid || null,
+        senderGuestId: currentUser ? null : guestId,
+        senderEmail: currentUser?.email || null,
+        senderPhoto: currentUser?.photoURL || null,
         timestamp: serverTimestamp(),
         gifUrl: gifUrl
       });
@@ -1858,6 +1851,13 @@
   const renderedIds = new Set();
   const messageDataCache = new Map();
 
+  function isOwnMessage(data) {
+    if (data.senderUid && currentUser) return data.senderUid === currentUser.uid;
+    if (!currentUser && data.senderGuestId) return data.senderGuestId === guestId;
+    if (!currentUser && !data.senderUid && !data.senderGuestId) return data.sender === userName;
+    return false;
+  }
+
   function renderMessage(data, msgId, isOwn, animate = true) {
     if (renderedIds.has(msgId)) return;
     renderedIds.add(msgId);
@@ -1878,6 +1878,9 @@
     if (data.senderEmail === ADMIN_EMAIL) {
       const badge = document.createElement('span'); badge.className = 'admin-badge'; badge.textContent = 'Admin';
       meta.appendChild(badge);
+    } else if (!data.senderUid) {
+      const badge = document.createElement('span'); badge.className = 'guest-badge'; badge.textContent = 'Gast';
+      meta.appendChild(badge);
     }
 
     // Löschen: eigene Nachricht ODER Admin
@@ -1889,12 +1892,13 @@
       meta.appendChild(delBtn);
     }
 
-    // Bannen: Admin und Ziel ist nicht Admin und nicht man selbst
-    if (isAdmin && data.senderUid && data.senderEmail !== ADMIN_EMAIL && data.senderUid !== currentUser?.uid) {
+    // Bannen: Admin, Ziel nicht Admin, nicht man selbst
+    const targetKey = data.senderUid || data.senderGuestId;
+    if (isAdmin && targetKey && data.senderEmail !== ADMIN_EMAIL && targetKey !== (currentUser?.uid || guestId)) {
       const banBtn = document.createElement('button');
       banBtn.className = 'ban-btn'; banBtn.title = 'Nutzer bannen';
       banBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>';
-      banBtn.addEventListener('click', (e) => { e.stopPropagation(); openBanModal(data.senderUid, data.sender); });
+      banBtn.addEventListener('click', (e) => { e.stopPropagation(); openBanModal(targetKey, data.sender); });
       meta.appendChild(banBtn);
     }
 
@@ -1910,9 +1914,7 @@
       img.addEventListener('click', () => { overlayImg.src = data.image; overlay.style.display = 'flex'; });
       bubble.appendChild(img);
     }
-    if (data.audio) {
-      bubble.appendChild(buildAudioElement(data.audio, data.audioDuration, msgId));
-    }
+    if (data.audio) bubble.appendChild(buildAudioElement(data.audio, data.audioDuration, msgId));
 
     msgDiv.appendChild(meta); msgDiv.appendChild(bubble);
     messagesEl.appendChild(msgDiv);
@@ -1929,13 +1931,12 @@
     audioInstances.clear();
     messagesEl.innerHTML = '';
     renderedIds.clear();
-    messageDataCache.forEach((data, msgId) => renderMessage(data, msgId, data.sender === userName, false));
+    messageDataCache.forEach((data, msgId) => renderMessage(data, msgId, isOwnMessage(data), false));
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
   async function deleteMessage(msgId, data) {
-    const isOwnMsg = data.senderUid && currentUser && data.senderUid === currentUser.uid;
-    if (!isOwnMsg && !isAdmin) { showToast('Du kannst nur deine eigenen Nachrichten löschen.'); return; }
+    if (!isOwnMessage(data) && !isAdmin) { showToast('Du kannst nur deine eigenen Nachrichten löschen.'); return; }
     if (!confirm('Diese Nachricht wirklich löschen?')) return;
     try {
       await remove(ref(db, 'messages/' + msgId));
@@ -1950,7 +1951,7 @@
 
   onChildAdded(messagesRef, (snapshot) => {
     const data = snapshot.val(); if (!data) return;
-    renderMessage(data, snapshot.key, data.senderUid ? data.senderUid === currentUser?.uid : data.sender === userName, true);
+    renderMessage(data, snapshot.key, isOwnMessage(data), true);
   }, (error) => { statusEl.textContent = 'Fehler: ' + error.message; });
 
   onChildRemoved(messagesRef, (snapshot) => {
@@ -1969,9 +1970,9 @@
   });
 
   // --- Admin: Bann-Modal ---
-  function openBanModal(uid, name) {
+  function openBanModal(key, name) {
     if (!isAdmin) return;
-    banModalTarget = { uid, name };
+    banModalTarget = { key, name };
     banModalTitle.textContent = `Nutzer bannen: ${shortName(name)}`;
     banDuration.value = 60;
     banReason.value = '';
@@ -1986,12 +1987,9 @@
     const reason = banReason.value.trim().slice(0, 500) || 'Kein Grund angegeben';
     const until = Date.now() + minutes * 60000;
     try {
-      await set(ref(db, 'bans/' + banModalTarget.uid), {
-        reason,
-        until,
-        bannedAt: serverTimestamp(),
-        bannedBy: currentUser.email,
-        userName: banModalTarget.name
+      await set(ref(db, 'bans/' + banModalTarget.key), {
+        reason, until, bannedAt: serverTimestamp(),
+        bannedBy: currentUser.email, userName: banModalTarget.name
       });
       showToast(`Nutzer für ${minutes} Min. gebannt`);
       banModalOverlay.classList.remove('open');
@@ -2010,21 +2008,19 @@
       adminBannedList.innerHTML = '<div class="empty-note">Keine aktiven Banns</div>';
       return;
     }
-    active.forEach(([uid, ban]) => {
+    active.forEach(([key, ban]) => {
       const row = document.createElement('div'); row.className = 'admin-user-row';
       const name = document.createElement('span'); name.className = 'u-name';
-      name.textContent = shortName(ban.userName || uid);
-      name.title = ban.userName || uid;
+      name.textContent = shortName(ban.userName || key);
+      name.title = ban.userName || key;
       const status = document.createElement('span'); status.className = 'u-status';
       const mins = Math.max(1, Math.round((ban.until - now) / 60000));
       status.textContent = `noch ${mins} Min · ${ban.reason || ''}`;
       status.title = ban.reason || '';
       const unbanBtn = document.createElement('button'); unbanBtn.className = 'small-btn unban'; unbanBtn.textContent = 'Unban';
       unbanBtn.addEventListener('click', async () => {
-        try {
-          await remove(ref(db, 'bans/' + uid));
-          showToast('Nutzer entbannt');
-        } catch (err) { showToast('Unban fehlgeschlagen: ' + err.message); }
+        try { await remove(ref(db, 'bans/' + key)); showToast('Nutzer entbannt'); }
+        catch (err) { showToast('Unban fehlgeschlagen: ' + err.message); }
       });
       row.appendChild(name); row.appendChild(status); row.appendChild(unbanBtn);
       adminBannedList.appendChild(row);
@@ -2032,10 +2028,7 @@
   });
 
   // --- Admin-Panel öffnen/schließen ---
-  adminBtn.addEventListener('click', () => {
-    if (!isAdmin) return;
-    adminOverlay.classList.add('open');
-  });
+  adminBtn.addEventListener('click', () => { if (isAdmin) adminOverlay.classList.add('open'); });
   adminClose.addEventListener('click', () => adminOverlay.classList.remove('open'));
   adminOverlay.addEventListener('click', (e) => { if (e.target === adminOverlay) adminOverlay.classList.remove('open'); });
 
@@ -2046,6 +2039,9 @@
 
   // --- Init ---
   applySettings();
+  updateLoginUI();
+  updatePresence();
+  checkBanStatus();
   setTimeout(() => { statusEl.textContent = 'online'; statusWrapper.classList.add('online'); }, 1500);
 </script>
 </body>
