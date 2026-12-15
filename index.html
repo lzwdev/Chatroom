@@ -562,6 +562,18 @@
       object-fit: cover;
       vertical-align: middle;
     }
+    #notifyBtn {
+      background: #f39c12;
+      color: white;
+      border: none;
+      border-radius: 16px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+    }
+    #notifyBtn:hover { background: #e67e22; transform: scale(1.04); }
 
     /* ---------- Overlay ---------- */
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 999; padding: 10px; animation: fadeIn 0.2s; }
@@ -922,7 +934,10 @@
     <div class="user-info">
       <span id="loginStatusText">Nicht angemeldet – du schreibst als Gast</span>
     </div>
-    <button id="loginBtn">Mit Google anmelden</button>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button id="notifyBtn" style="display:none;">🔔 Benachrichtigungen</button>
+      <button id="loginBtn">Mit Google anmelden</button>
+    </div>
   </div>
   <div id="messages"></div>
 
@@ -1189,6 +1204,7 @@
   const presenceBar = document.getElementById('presence-bar');
   const loginStatusText = document.getElementById('loginStatusText');
   const loginBtn = document.getElementById('loginBtn');
+  const notifyBtn = document.getElementById('notifyBtn');
   const adminBtn = document.getElementById('adminBtn');
   const adminOverlay = document.getElementById('adminOverlay');
   const adminClose = document.getElementById('adminClose');
@@ -1278,7 +1294,6 @@
     const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
     return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
   }
-  // Eindeutige Kennung für Bann-Prüfung: UID wenn angemeldet, sonst Guest-ID
   function getMyBanKey() {
     return currentUser?.uid || guestId;
   }
@@ -1353,7 +1368,6 @@
     if (settings.theme === 'system') applyTheme();
   });
 
-  // Gast-Namen ändern (nur wenn nicht angemeldet)
   setUserName.addEventListener('change', () => {
     if (currentUser) { setUserName.value = userName; return; }
     const newName = setUserName.value.trim().slice(0, 5000000000) || 'Gast';
@@ -1362,6 +1376,49 @@
     updatePresence();
     renderAllMessages();
   });
+
+  // --- Benachrichtigungen (nur bei offenem Tab) ---
+  function updateNotifyButton() {
+    if (!('Notification' in window)) { notifyBtn.style.display = 'none'; return; }
+    if (Notification.permission === 'default') notifyBtn.style.display = 'inline-flex';
+    else notifyBtn.style.display = 'none';
+  }
+  notifyBtn.addEventListener('click', async () => {
+    try {
+      const perm = await Notification.requestPermission();
+      updateNotifyButton();
+      if (perm === 'granted') showToast('Benachrichtigungen aktiviert');
+      else showToast('Benachrichtigungen abgelehnt');
+    } catch (err) { showToast('Fehler: ' + err.message); }
+  });
+  updateNotifyButton();
+
+  function maybeNotify(data) {
+    if (!('Notification' in window)) return;
+    if (Notification.permission !== 'granted') return;
+    if (isOwnMessage(data)) return;
+
+    const title = data.sender || 'Neue Nachricht';
+    let body = data.text || '';
+    if (!body && data.image) body = '📷 Bild';
+    if (!body && data.gifUrl) body = '🎞️ GIF';
+    if (!body && data.audio) body = '🎤 Audio';
+    if (!body) body = 'Neue Nachricht';
+
+    if (document.hidden) {
+      try {
+        const notif = new Notification(title, {
+          body: body.slice(0, 200),
+          icon: data.senderPhoto || undefined,
+          tag: 'chat-' + Date.now(),
+          silent: false
+        });
+        notif.onclick = () => { window.focus(); notif.close(); };
+      } catch (e) { /* ignore */ }
+    } else {
+      showToast(`${shortName(title)}: ${body.slice(0, 60)}`);
+    }
+  }
 
   // --- Auth (optional) ---
   function updateLoginUI() {
@@ -1666,13 +1723,8 @@
       const ban = snap.val();
       if (!ban) { banPopup.classList.remove('open'); currentBanInfo = null; return; }
       const until = ban.until || 0;
-      if (until > Date.now()) {
-        currentBanInfo = ban;
-        showBanPopup(ban);
-      } else {
-        remove(ref(db, 'bans/' + key)).catch(() => {});
-        banPopup.classList.remove('open'); currentBanInfo = null;
-      }
+      if (until > Date.now()) { currentBanInfo = ban; showBanPopup(ban); }
+      else { remove(ref(db, 'bans/' + key)).catch(() => {}); banPopup.classList.remove('open'); currentBanInfo = null; }
     });
   }
   function showBanPopup(ban) {
@@ -1684,7 +1736,7 @@
   }
   banPopupClose.addEventListener('click', () => banPopup.classList.remove('open'));
 
-  // --- Senden (Gast oder angemeldet, Bann blockiert) ---
+  // --- Senden ---
   async function sendMessage() {
     if (currentBanInfo && currentBanInfo.until > Date.now()) { showBanPopup(currentBanInfo); return; }
     const text = inputEl.value.trim();
@@ -1883,7 +1935,6 @@
       meta.appendChild(badge);
     }
 
-    // Löschen: eigene Nachricht ODER Admin
     if (isOwn || isAdmin) {
       const delBtn = document.createElement('button');
       delBtn.className = 'delete-btn'; delBtn.title = 'Nachricht löschen';
@@ -1892,7 +1943,6 @@
       meta.appendChild(delBtn);
     }
 
-    // Bannen: Admin, Ziel nicht Admin, nicht man selbst
     const targetKey = data.senderUid || data.senderGuestId;
     if (isAdmin && targetKey && data.senderEmail !== ADMIN_EMAIL && targetKey !== (currentUser?.uid || guestId)) {
       const banBtn = document.createElement('button');
@@ -1951,7 +2001,9 @@
 
   onChildAdded(messagesRef, (snapshot) => {
     const data = snapshot.val(); if (!data) return;
-    renderMessage(data, snapshot.key, isOwnMessage(data), true);
+    const own = isOwnMessage(data);
+    renderMessage(data, snapshot.key, own, true);
+    if (!own) maybeNotify(data);
   }, (error) => { statusEl.textContent = 'Fehler: ' + error.message; });
 
   onChildRemoved(messagesRef, (snapshot) => {
