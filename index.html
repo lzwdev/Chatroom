@@ -9,8 +9,8 @@
     :root {
       --accent: #1877f2;
       --accent-hover: #166fe5;
-      --bg-body: #f0f2f5;
-      --bg-chat: #ffffff;
+      --bg-body: #eef2f7;
+      --bg-chat: rgba(255,255,255,0.82);
       --bg-messages: #e9eff5;
       --bg-bubble-other: #ffffff;
       --bg-bubble-own: #1877f2;
@@ -21,23 +21,27 @@
       --shadow: 0 8px 30px rgba(0,0,0,0.1);
       --font-size: 14px;
       --chat-max-width: 900px;
+      --glass: rgba(255,255,255,0.65);
+      --glass-border: rgba(255,255,255,0.35);
     }
     [data-theme="dark"] {
-      --bg-body: #18191a;
-      --bg-chat: #242526;
+      --bg-body: #0f1115;
+      --bg-chat: rgba(36,37,38,0.82);
       --bg-messages: #18191a;
       --bg-bubble-other: #3a3b3c;
       --text-main: #e4e6eb;
       --text-muted: #b0b3b8;
       --border: #3e4042;
       --shadow: 0 8px 30px rgba(0,0,0,0.5);
+      --glass: rgba(36,37,38,0.65);
+      --glass-border: rgba(255,255,255,0.08);
     }
-    [data-theme="dark"] .chat-header { background: var(--accent); }
+    [data-theme="dark"] .chat-header { background: linear-gradient(135deg, var(--accent), #0d5bbd); }
     [data-theme="dark"] .login-hint { background: #3a3b1a; color: #d4c96a; border-bottom-color: #5a5520; }
     [data-theme="dark"] .input-area { background: var(--bg-chat); }
     [data-theme="dark"] .input-area input[type="text"] { background: #3a3b3c; color: var(--text-main); border-color: var(--border); }
-    [data-theme="dark"] #imageBtn, [data-theme="dark"] #gifBtn { background: #3a3b3c; color: var(--text-main); }
-    [data-theme="dark"] #imageBtn:hover, [data-theme="dark"] #gifBtn:hover { background: #4a4b4c; }
+    [data-theme="dark"] #imageBtn, [data-theme="dark"] #gifBtn, [data-theme="dark"] #audioBtn { background: #3a3b3c; color: var(--text-main); }
+    [data-theme="dark"] #imageBtn:hover, [data-theme="dark"] #gifBtn:hover, [data-theme="dark"] #audioBtn:hover { background: #4a4b4c; }
     [data-theme="dark"] #gifSearchContainer { background: #2a2b2c; }
     [data-theme="dark"] #gifSearchInput { background: #3a3b3c; color: var(--text-main); border-color: var(--border); }
     [data-theme="dark"] #imagePreview { background: #2a2b2c; }
@@ -58,6 +62,41 @@
       height: 100dvh;
       padding: 20px;
       font-size: var(--font-size);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ---------- Animierter Hintergrund ---------- */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: -50%;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(24,119,242,0.18), transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(156,39,176,0.14), transparent 40%),
+        radial-gradient(circle at 50% 50%, rgba(16,163,127,0.12), transparent 50%);
+      animation: bgFloat 18s ease-in-out infinite alternate;
+      z-index: -2;
+      pointer-events: none;
+    }
+    @keyframes bgFloat {
+      0% { transform: rotate(0deg) scale(1); }
+      100% { transform: rotate(8deg) scale(1.15); }
+    }
+    /* Schwebende Partikel */
+    .particle {
+      position: fixed;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.10;
+      pointer-events: none;
+      z-index: -1;
+      animation: particleFloat linear infinite;
+    }
+    @keyframes particleFloat {
+      0% { transform: translateY(0) translateX(0) scale(1); opacity: 0.08; }
+      50% { opacity: 0.16; }
+      100% { transform: translateY(-120vh) translateX(40px) scale(1.3); opacity: 0; }
     }
 
     /* ---------- Desktop ---------- */
@@ -66,11 +105,19 @@
       max-width: var(--chat-max-width);
       height: 92vh;
       background: var(--bg-chat);
-      border-radius: 16px;
-      box-shadow: var(--shadow);
+      backdrop-filter: blur(20px) saturate(1.4);
+      -webkit-backdrop-filter: blur(20px) saturate(1.4);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow: var(--shadow), 0 0 0 1px rgba(255,255,255,0.05) inset;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      animation: containerIn 0.6s cubic-bezier(0.21, 1.02, 0.73, 1);
+    }
+    @keyframes containerIn {
+      from { opacity: 0; transform: translateY(30px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     @media (max-width: 900px) and (min-width: 601px) {
@@ -90,7 +137,7 @@
       .input-area { padding: 8px; gap: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
       .input-area input[type="text"] { padding: 10px 12px; font-size: 15px; }
       .input-area button { height: 40px; padding: 0 12px; }
-      #imageBtn, #gifBtn { padding: 0 10px; }
+      #imageBtn, #gifBtn, #audioBtn { padding: 0 10px; }
       #gifSearchContainer { max-height: 50vh; }
       #gifResults {
         grid-template-columns: repeat(2, 1fr);
@@ -123,7 +170,7 @@
 
     /* ---------- Header ---------- */
     .chat-header {
-      background: var(--accent);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
       color: white;
       padding: 16px 20px;
       font-weight: 600;
@@ -133,10 +180,30 @@
       align-items: center;
       flex-shrink: 0;
       gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .chat-header::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.18) 50%, transparent 70%);
+      transform: translateX(-100%);
+      animation: headerShine 6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes headerShine {
+      0%, 70% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
     }
     .chat-header .header-left { display: flex; align-items: center; gap: 10px; }
     .chat-header .status { font-size: 12px; font-weight: normal; opacity: 0.9; display: flex; align-items: center; gap: 4px; }
     .chat-header .status svg { width: 12px; height: 12px; fill: currentColor; }
+    .chat-header .status.online svg { animation: pulseDot 2s infinite; }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
 
     .icon-btn {
       background: rgba(255,255,255,0.15);
@@ -148,11 +215,12 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: background 0.2s, transform 0.15s;
       color: white;
       flex-shrink: 0;
     }
-    .icon-btn:hover { background: rgba(255,255,255,0.3); }
+    .icon-btn:hover { background: rgba(255,255,255,0.3); transform: rotate(30deg); }
+    .icon-btn:active { transform: scale(0.9); }
     .icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
 
     /* ---------- Präsenz ---------- */
@@ -161,14 +229,15 @@
       align-items: center;
       gap: 8px;
       padding: 6px 20px;
-      background: #e7f3ff;
+      background: linear-gradient(90deg, #e7f3ff, #f0f8ff);
       border-bottom: 1px solid #cce5ff;
       font-size: 12px;
       color: var(--accent);
       flex-shrink: 0;
+      transition: opacity 0.3s;
     }
-    [data-theme="dark"] #presence-bar { background: #1a3a5c; border-bottom-color: #2a4a6c; }
-    #presence-bar svg { width: 16px; height: 16px; fill: currentColor; }
+    [data-theme="dark"] #presence-bar { background: linear-gradient(90deg, #1a3a5c, #16324d); border-bottom-color: #2a4a6c; }
+    #presence-bar svg { width: 16px; height: 16px; fill: currentColor; animation: pulseDot 2.4s infinite; }
     #online-count { font-weight: 700; }
 
     /* ---------- Nachrichten ---------- */
@@ -182,26 +251,106 @@
       background: var(--bg-messages);
       -webkit-overflow-scrolling: touch;
       scroll-behavior: smooth;
+      position: relative;
     }
+    #messages::-webkit-scrollbar { width: 8px; }
+    #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    #messages::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
     .message {
       display: flex;
       flex-direction: column;
       max-width: 80%;
       position: relative;
-      animation: messageIn 0.35s cubic-bezier(0.21, 1.02, 0.73, 1);
+      animation: messageIn 0.45s cubic-bezier(0.21, 1.02, 0.73, 1);
+      transition: transform 0.2s ease;
     }
+    .message:hover { transform: translateY(-1px); }
     @keyframes messageIn {
-      0% { opacity: 0; transform: translateY(14px) scale(0.96); }
-      60% { opacity: 1; transform: translateY(-2px) scale(1.01); }
+      0% { opacity: 0; transform: translateY(18px) scale(0.94); }
+      60% { opacity: 1; transform: translateY(-3px) scale(1.02); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     .message.own { align-self: flex-end; }
     .message .meta { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; padding: 0 4px; display: flex; align-items: center; gap: 6px; word-break: break-word; }
     .message.own .meta { text-align: right; justify-content: flex-end; }
-    .message .bubble { padding: 10px 14px; border-radius: 18px; font-size: var(--font-size); line-height: 1.4; word-break: break-word; white-space: pre-wrap; }
-    .message:not(.own) .bubble { background: var(--bg-bubble-other); color: var(--text-main); border-bottom-left-radius: 4px; }
-    .message.own .bubble { background: var(--bg-bubble-own); color: var(--text-own); border-bottom-right-radius: 4px; }
-    .message .bubble img { max-width: 100%; border-radius: 12px; display: block; margin-top: 4px; cursor: pointer; }
+    .message .bubble {
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: var(--font-size);
+      line-height: 1.4;
+      word-break: break-word;
+      white-space: pre-wrap;
+      transition: box-shadow 0.25s, transform 0.2s;
+      position: relative;
+    }
+    .message:not(.own) .bubble {
+      background: var(--bg-bubble-other);
+      color: var(--text-main);
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .message.own .bubble {
+      background: var(--bg-bubble-own);
+      color: var(--text-own);
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+    }
+    .message:hover .bubble { box-shadow: 0 6px 20px rgba(0,0,0,0.16); }
+    .message .bubble img { max-width: 100%; border-radius: 12px; display: block; margin-top: 4px; cursor: pointer; transition: transform 0.25s; }
+    .message .bubble img:hover { transform: scale(1.02); }
+
+    /* Audio-Nachricht */
+    .audio-msg {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 200px;
+      padding: 4px 0;
+    }
+    .audio-play-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.25);
+      color: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.15s, background 0.2s;
+    }
+    .message:not(.own) .audio-play-btn { background: var(--accent); color: white; }
+    .audio-play-btn:hover { transform: scale(1.08); }
+    .audio-play-btn:active { transform: scale(0.92); }
+    .audio-play-btn svg { width: 18px; height: 18px; fill: currentColor; }
+    .audio-wave {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 32px;
+      cursor: pointer;
+    }
+    .audio-wave .bar {
+      width: 3px;
+      border-radius: 2px;
+      background: currentColor;
+      opacity: 0.45;
+      transition: opacity 0.15s, transform 0.15s;
+      transform-origin: center;
+    }
+    .audio-wave.playing .bar {
+      animation: waveBounce 0.9s ease-in-out infinite;
+      opacity: 0.9;
+    }
+    @keyframes waveBounce {
+      0%, 100% { transform: scaleY(0.5); }
+      50% { transform: scaleY(1.25); }
+    }
+    .audio-time { font-size: 11px; opacity: 0.75; font-variant-numeric: tabular-nums; flex-shrink: 0; }
 
     .delete-btn {
       background: transparent;
@@ -210,12 +359,12 @@
       padding: 2px;
       line-height: 1;
       opacity: 0.5;
-      transition: opacity 0.2s;
+      transition: opacity 0.2s, transform 0.15s;
       display: flex;
       align-items: center;
       color: var(--text-muted);
     }
-    .delete-btn:hover { opacity: 1; }
+    .delete-btn:hover { opacity: 1; transform: scale(1.2); }
     .delete-btn svg { width: 14px; height: 14px; fill: currentColor; }
     .message.own .delete-btn { color: var(--text-own); }
     .message.own .delete-btn:hover { color: #ff6b6b; }
@@ -281,11 +430,14 @@
       border-radius: 24px;
       font-size: var(--font-size);
       outline: none;
-      transition: border 0.2s;
+      transition: border 0.2s, box-shadow 0.25s;
       background: var(--bg-chat);
       color: var(--text-main);
     }
-    .input-area input[type="text"]:focus { border-color: var(--accent); }
+    .input-area input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+    }
     .input-area button {
       background: var(--accent);
       color: white;
@@ -296,46 +448,65 @@
       font-size: var(--font-size);
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.25s;
       white-space: nowrap;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
     }
-    .input-area button:hover { background: var(--accent-hover); }
+    .input-area button:hover { background: var(--accent-hover); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
     .input-area button:active { transform: scale(0.95); }
-    .input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .input-area button:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
     .input-area button svg { width: 18px; height: 18px; fill: currentColor; }
-    #imageBtn, #gifBtn { background: #e4e6eb; color: #050505; padding: 0 14px; font-weight: 700; }
-    #imageBtn:hover, #gifBtn:hover { background: #d8dadf; }
-    [data-theme="dark"] #imageBtn, [data-theme="dark"] #gifBtn { background: #3a3b3c; color: var(--text-main); }
-    [data-theme="dark"] #imageBtn:hover, [data-theme="dark"] #gifBtn:hover { background: #4a4b4c; }
+    #imageBtn, #gifBtn, #audioBtn { background: #e4e6eb; color: #050505; padding: 0 14px; font-weight: 700; }
+    #imageBtn:hover, #gifBtn:hover, #audioBtn:hover { background: #d8dadf; }
+    [data-theme="dark"] #imageBtn, [data-theme="dark"] #gifBtn, [data-theme="dark"] #audioBtn { background: #3a3b3c; color: var(--text-main); }
+    [data-theme="dark"] #imageBtn:hover, [data-theme="dark"] #gifBtn:hover, [data-theme="dark"] #audioBtn:hover { background: #4a4b4c; }
     #gifBtn { font-size: 12px; letter-spacing: 0.5px; }
 
-    /* ---------- Bildvorschau ---------- */
-    #imagePreview { display: none; padding: 8px 12px; background: #f7f7f7; border-top: 1px solid var(--border); align-items: center; gap: 10px; flex-shrink: 0; }
+    /* ---------- Bild/Audio-Vorschau ---------- */
+    #imagePreview {
+      display: none;
+      padding: 8px 12px;
+      background: #f7f7f7;
+      border-top: 1px solid var(--border);
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      animation: previewIn 0.25s ease;
+    }
+    @keyframes previewIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     [data-theme="dark"] #imagePreview { background: #2a2b2c; }
     #imagePreview img { max-height: 60px; border-radius: 8px; }
     #imagePreview .info { font-size: 12px; color: var(--text-muted); flex: 1; }
-    #imagePreview button { background: #e74c3c; color: white; border: none; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+    #imagePreview button { background: #e74c3c; color: white; border: none; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: transform 0.15s; }
+    #imagePreview button:hover { transform: scale(1.15); }
     #imagePreview button svg { width: 14px; height: 14px; fill: currentColor; }
+    #previewAudio { height: 40px; max-width: 260px; }
 
     /* ---------- Login-Hinweis ---------- */
     .login-hint { padding: 6px 20px; background: #fffbe6; font-size: 12px; color: #7a6a00; border-bottom: 1px solid #f0e6a0; flex-shrink: 0; word-break: break-word; }
 
     /* ---------- Overlay ---------- */
-    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 999; padding: 10px; }
-    .overlay img { max-width: 95vw; max-height: 95vh; border-radius: 8px; }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 999; padding: 10px; animation: fadeIn 0.2s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .overlay img { max-width: 95vw; max-height: 95vh; border-radius: 8px; animation: zoomIn 0.25s ease; }
+    @keyframes zoomIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
     /* ---------- GIF-Suche ---------- */
-    #gifSearchContainer { display: none; padding: 10px; background: #f7f7f7; border-top: 1px solid var(--border); flex-direction: column; gap: 10px; max-height: 300px; flex-shrink: 0; }
+    #gifSearchContainer { display: none; padding: 10px; background: #f7f7f7; border-top: 1px solid var(--border); flex-direction: column; gap: 10px; max-height: 300px; flex-shrink: 0; animation: previewIn 0.25s ease; }
     [data-theme="dark"] #gifSearchContainer { background: #2a2b2c; }
     #gifProviderSwitch { display: flex; gap: 12px; align-items: center; font-size: 13px; color: var(--text-muted); flex-wrap: wrap; }
     #gifProviderSwitch label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
     #gifSearchBar { display: flex; gap: 8px; }
-    #gifSearchInput { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 20px; font-size: var(--font-size); outline: none; background: var(--bg-chat); color: var(--text-main); }
-    #gifSearchBtn { padding: 8px 16px; border: none; border-radius: 20px; background: var(--accent); color: white; cursor: pointer; font-weight: 600; }
+    #gifSearchInput { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 20px; font-size: var(--font-size); outline: none; background: var(--bg-chat); color: var(--text-main); transition: box-shadow 0.2s; }
+    #gifSearchInput:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+    #gifSearchBtn { padding: 8px 16px; border: none; border-radius: 20px; background: var(--accent); color: white; cursor: pointer; font-weight: 600; transition: transform 0.15s; }
+    #gifSearchBtn:hover { transform: scale(1.05); }
 
     /* ---------- GIF-Ergebnisse ---------- */
     #gifResults {
@@ -357,10 +528,10 @@
       align-items: center;
       justify-content: center;
       min-height: 90px;
-      transition: transform 0.15s;
+      transition: transform 0.15s, box-shadow 0.2s;
     }
     [data-theme="dark"] #gifResults .gif-item { background: #3a3b3c; }
-    #gifResults .gif-item:hover { transform: scale(1.02); }
+    #gifResults .gif-item:hover { transform: scale(1.04); box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
     #gifResults .gif-item img {
       width: 100%;
       height: auto;
@@ -375,18 +546,26 @@
       position: fixed; inset: 0; background: rgba(0,0,0,0.5);
       display: none; justify-content: center; align-items: center;
       z-index: 1000; padding: 20px;
+      backdrop-filter: blur(4px);
     }
-    .settings-overlay.open { display: flex; }
+    .settings-overlay.open { display: flex; animation: fadeIn 0.2s; }
     .settings-panel {
-      background: var(--bg-chat); color: var(--text-main);
-      border-radius: 16px; width: 100%; max-width: 440px;
-      max-height: 90vh; overflow-y: auto;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-      display: flex; flex-direction: column;
-      animation: panelIn 0.25s ease;
+      background: var(--bg-chat);
+      backdrop-filter: blur(20px);
+      color: var(--text-main);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      animation: panelIn 0.3s cubic-bezier(0.21, 1.02, 0.73, 1);
+      border: 1px solid var(--glass-border);
     }
     @keyframes panelIn {
-      from { opacity: 0; transform: translateY(20px) scale(0.97); }
+      from { opacity: 0; transform: translateY(30px) scale(0.94); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .settings-header {
@@ -396,6 +575,7 @@
       position: sticky; top: 0; background: var(--bg-chat); z-index: 2;
     }
     .settings-header .icon-btn { background: var(--bg-messages); color: var(--text-main); }
+    .settings-header .icon-btn:hover { transform: rotate(90deg); }
     .settings-body { padding: 8px 20px 20px; }
     .settings-group { padding: 12px 0; border-bottom: 1px solid var(--border); }
     .settings-group:last-child { border-bottom: none; }
@@ -412,7 +592,10 @@
     .setting-row select, .setting-row input[type="text"] {
       padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
       font-size: 13px; background: var(--bg-chat); color: var(--text-main);
-      min-width: 120px; outline: none;
+      min-width: 120px; outline: none; transition: box-shadow 0.2s;
+    }
+    .setting-row select:focus, .setting-row input[type="text"]:focus {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
     }
     .setting-row input[type="color"] {
       width: 40px; height: 30px; border: 1px solid var(--border);
@@ -426,12 +609,13 @@
       width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent;
       cursor: pointer; padding: 0; transition: transform 0.15s;
     }
-    .color-swatch:hover { transform: scale(1.1); }
-    .color-swatch.active { border-color: var(--text-main); }
+    .color-swatch:hover { transform: scale(1.15); }
+    .color-swatch.active { border-color: var(--text-main); transform: scale(1.1); }
     .settings-reset {
       width: 100%; padding: 10px; margin-top: 12px;
       background: transparent; color: #e74c3c; border: 1px solid #e74c3c;
       border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+      transition: background 0.2s, color 0.2s;
     }
     .settings-reset:hover { background: #e74c3c; color: white; }
   </style>
@@ -478,6 +662,7 @@
 
   <div id="imagePreview">
     <img id="previewImg" alt="Vorschau">
+    <audio id="previewAudio" controls style="display:none"></audio>
     <span class="info" id="previewInfo"></span>
     <button id="removePreview" title="Entfernen">
       <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
@@ -485,16 +670,20 @@
   </div>
 
   <div class="input-area">
+    <button id="audioBtn" title="Audio aufnehmen/senden">
+      <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20H9c-.55 0-1 .45-1 1s.45 1 1 1h6c.55 0 1-.45 1-1s-.45-1-1-1h-2v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>
+    </button>
     <button id="gifBtn" title="GIF senden">GIF</button>
     <button id="imageBtn" title="Bild senden">
       <svg viewBox="0 0 24 24"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
     </button>
-    <input type="text" id="messageInput" placeholder="Nachricht schreiben…" autocomplete="off" maxlength="5000">
+    <input type="text" id="messageInput" placeholder="Nachricht schreiben…" autocomplete="off" maxlength="5000000000">
     <button id="sendBtn" disabled>
       <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
     </button>
   </div>
   <input type="file" id="fileInput" accept="image/*" style="display:none">
+  <input type="file" id="audioFileInput" accept="audio/*" style="display:none">
 </div>
 
 <div class="overlay" id="overlay"><img id="overlayImg" alt=""></div>
@@ -584,7 +773,7 @@
         <div class="settings-group-title">Profil</div>
         <div class="setting-row">
           <label>Anzeigename</label>
-          <input type="text" id="setUserName" maxlength="5000">
+          <input type="text" id="setUserName" maxlength="5000000000">
         </div>
       </div>
 
@@ -614,6 +803,24 @@
   const GIPHY_API_KEY = "tgDR1Jq2TyKALF84X4aCE9QaMKTrHmLJ";
   const KLIPY_API_KEY = "qgMXXNoOA0WdY5aMYdihwxTJruLGy17r8M2FwSp2qbbgQ1DosIcbegoVfEl1JrfU";
 
+  // --- Partikel im Hintergrund ---
+  (function createParticles() {
+    const count = 10;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const size = 8 + Math.random() * 26;
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.bottom = '-10vh';
+      p.style.animationDuration = (16 + Math.random() * 14) + 's';
+      p.style.animationDelay = (Math.random() * 10) + 's';
+      p.style.background = ['#1877f2', '#9c27b0', '#10a37f', '#ff9800'][Math.floor(Math.random() * 4)];
+      document.body.appendChild(p);
+    }
+  })();
+
   // --- UI ---
   const messagesEl = document.getElementById('messages');
   const inputEl = document.getElementById('messageInput');
@@ -622,9 +829,12 @@
   const nameDisplay = document.getElementById('nameDisplay');
   const imageBtn = document.getElementById('imageBtn');
   const gifBtn = document.getElementById('gifBtn');
+  const audioBtn = document.getElementById('audioBtn');
   const fileInput = document.getElementById('fileInput');
+  const audioFileInput = document.getElementById('audioFileInput');
   const imagePreview = document.getElementById('imagePreview');
   const previewImg = document.getElementById('previewImg');
+  const previewAudio = document.getElementById('previewAudio');
   const previewInfo = document.getElementById('previewInfo');
   const removePreview = document.getElementById('removePreview');
   const overlay = document.getElementById('overlay');
@@ -724,11 +934,11 @@
     return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
   }
 
-  // --- Name (5000 Zeichen, gespeichert) ---
+  // --- Name (5 Mrd. Zeichen) ---
   let userName = localStorage.getItem('chatUserName');
   if (!userName) {
-    userName = prompt('Wie möchtest du im Chat heißen? (max. 5000 Zeichen)', 'Gast') || 'Gast';
-    userName = userName.trim().slice(0, 5000) || 'Gast';
+    userName = prompt('Wie möchtest du im Chat heißen? (max. 5 Mrd. Zeichen)', 'Gast') || 'Gast';
+    userName = userName.trim().slice(0, 5000000000) || 'Gast';
     localStorage.setItem('chatUserName', userName);
   }
   nameDisplay.textContent = shortName(userName);
@@ -757,7 +967,7 @@
     document.querySelectorAll('input[name="gifProvider"]').forEach(r => r.checked = r.value === settings.gifProvider);
   });
   setUserName.addEventListener('change', () => {
-    const newName = setUserName.value.trim().slice(0, 5000);
+    const newName = setUserName.value.trim().slice(0, 5000000000);
     if (!newName) { setUserName.value = userName; return; }
     userName = newName;
     localStorage.setItem('chatUserName', userName);
@@ -910,7 +1120,79 @@
     const b64 = dataUrl.split(',')[1] || '';
     return Math.round((b64.length * 3) / 4);
   }
+
+  // --- Audio-Kompression (unter 1 MB) ---
+  async function compressAudio(file, maxBytes = 1000000) {
+    // 1. Datei einlesen und mit AudioContext dekodieren
+    const arrayBuffer = await file.arrayBuffer();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    let audioBuffer;
+    try {
+      audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
+    } catch (e) {
+      // Fallback: wenn Dekodierung nicht klappt (z.B. seltsames Format), Rohdatei senden
+      if (file.size <= maxBytes) {
+        const dataUrl = await blobToDataURL(file);
+        return { dataUrl, duration: 0, bytes: file.size, fallback: true };
+      }
+      throw new Error('Audioformat konnte nicht verarbeitet werden.');
+    }
+
+    // 2. Re-Encoding als Opus in WebM mit adaptiver Bitrate
+    async function encode(bitrate) {
+      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+      if (!mime) throw new Error('WebM-Aufnahme nicht unterstützt.');
+      const recorder = new MediaRecorder(ctx.createMediaStreamDestination(), { mimeType: mime, audioBitsPerSecond: bitrate });
+      // Wir leiten den AudioBuffer in einen MediaStream
+      const dest = ctx.createMediaStreamDestination();
+      const source = ctx.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(dest);
+      const chunks = [];
+      const rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: bitrate });
+      return new Promise((resolve, reject) => {
+        rec.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+        rec.onerror = (e) => reject(e.error || new Error('Aufnahmefehler'));
+        rec.onstop = () => {
+          const blob = new Blob(chunks, { type: mime });
+          resolve(blob);
+        };
+        source.onended = () => { if (rec.state !== 'inactive') rec.stop(); };
+        rec.start();
+        source.start(0);
+      });
+    }
+
+    let bitrate = 64000;
+    let blob = null;
+    for (let i = 0; i < 6; i++) {
+      blob = await encode(bitrate);
+      if (blob.size <= maxBytes) break;
+      bitrate = Math.max(8000, Math.floor(bitrate * 0.7));
+    }
+    if (blob.size > maxBytes) {
+      throw new Error('Audio konnte nicht unter 1 MB komprimiert werden.');
+    }
+
+    const dataUrl = await blobToDataURL(blob);
+    await ctx.close();
+    return { dataUrl, duration: audioBuffer.duration, bytes: blob.size };
+  }
+
+  function blobToDataURL(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
   let pendingImage = null;
+  let pendingAudio = null;
 
   imageBtn.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', async () => {
@@ -922,22 +1204,57 @@
       const bytes = dataUrlBytes(dataUrl);
       if (bytes > 2 * 1024 * 1024) { alert('Bild zu groß (' + formatBytes(bytes) + ').'); return; }
       pendingImage = { dataUrl, width, height, bytes };
+      pendingAudio = null;
       previewImg.src = dataUrl;
+      previewImg.style.display = 'block';
+      previewAudio.style.display = 'none';
+      previewAudio.removeAttribute('src');
       previewInfo.textContent = `${width}×${height} · ${formatBytes(bytes)}`;
       imagePreview.style.display = 'flex';
       updateSendState();
     } catch (err) { alert('Fehler: ' + err.message); }
   });
+
+  audioBtn.addEventListener('click', () => audioFileInput.click());
+  audioFileInput.addEventListener('change', async () => {
+    const file = audioFileInput.files && audioFileInput.files[0];
+    audioFileInput.value = '';
+    if (!file || !file.type.startsWith('audio/')) return;
+    audioBtn.disabled = true;
+    previewInfo.textContent = 'Audio wird komprimiert…';
+    imagePreview.style.display = 'flex';
+    previewImg.style.display = 'none';
+    previewAudio.style.display = 'none';
+    try {
+      const { dataUrl, duration, bytes } = await compressAudio(file, 1000000);
+      pendingAudio = { dataUrl, duration, bytes };
+      pendingImage = null;
+      previewAudio.src = dataUrl;
+      previewAudio.style.display = 'block';
+      previewInfo.textContent = `Audio · ${duration ? duration.toFixed(1) + 's · ' : ''}${formatBytes(bytes)}`;
+      updateSendState();
+    } catch (err) {
+      alert('Audio-Fehler: ' + err.message);
+      imagePreview.style.display = 'none';
+    } finally {
+      audioBtn.disabled = false;
+    }
+  });
+
   removePreview.addEventListener('click', () => {
     pendingImage = null;
+    pendingAudio = null;
     previewImg.removeAttribute('src');
+    previewAudio.removeAttribute('src');
+    previewAudio.style.display = 'none';
+    previewImg.style.display = 'block';
     imagePreview.style.display = 'none';
     updateSendState();
   });
 
   // --- Senden ---
   function updateSendState() {
-    sendBtn.disabled = !(inputEl.value.trim() || pendingImage);
+    sendBtn.disabled = !(inputEl.value.trim() || pendingImage || pendingAudio);
   }
   inputEl.addEventListener('input', updateSendState);
   updateSendState();
@@ -945,7 +1262,8 @@
   async function sendMessage() {
     const text = inputEl.value.trim();
     const image = pendingImage;
-    if (!text && !image) return;
+    const audio = pendingAudio;
+    if (!text && !image && !audio) return;
     sendBtn.disabled = true;
     clearTimeout(typingTimeout);
     setTyping(false);
@@ -953,11 +1271,16 @@
     const payload = { sender: userName, timestamp: serverTimestamp() };
     if (text) payload.text = text;
     if (image) { payload.image = image.dataUrl; payload.imageBytes = image.bytes; }
+    if (audio) { payload.audio = audio.dataUrl; payload.audioBytes = audio.bytes; payload.audioDuration = audio.duration; }
     try {
       await push(ref(db, 'messages'), payload);
       inputEl.value = '';
       pendingImage = null;
+      pendingAudio = null;
       previewImg.removeAttribute('src');
+      previewAudio.removeAttribute('src');
+      previewAudio.style.display = 'none';
+      previewImg.style.display = 'block';
       imagePreview.style.display = 'none';
       inputEl.focus();
     } catch (err) {
@@ -1064,6 +1387,102 @@
     }
   }
 
+  // --- Audio-Player in Nachrichten ---
+  const audioInstances = new Map(); // key: msgId
+
+  function buildAudioElement(dataUrl, duration, msgId) {
+    const wrap = document.createElement('div');
+    wrap.className = 'audio-msg';
+
+    const playBtn = document.createElement('button');
+    playBtn.className = 'audio-play-btn';
+    playBtn.title = 'Abspielen/Pausieren';
+    const playIcon = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+    const pauseIcon = '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+    playBtn.innerHTML = playIcon;
+
+    const wave = document.createElement('div');
+    wave.className = 'audio-wave';
+    const barCount = 24;
+    for (let i = 0; i < barCount; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      const h = 6 + Math.random() * 22;
+      bar.style.height = h + 'px';
+      bar.style.animationDelay = (i * 0.045) + 's';
+      wave.appendChild(bar);
+    }
+
+    const timeEl = document.createElement('span');
+    timeEl.className = 'audio-time';
+    timeEl.textContent = formatDuration(duration || 0);
+
+    wrap.appendChild(playBtn);
+    wrap.appendChild(wave);
+    wrap.appendChild(timeEl);
+
+    const audio = new Audio(dataUrl);
+    audio.preload = 'metadata';
+    audioInstances.set(msgId, { audio, playBtn, wave, timeEl, playIcon, pauseIcon });
+
+    function updateTime() {
+      const cur = audio.currentTime;
+      const dur = audio.duration || duration || 0;
+      timeEl.textContent = formatDuration(cur) + ' / ' + formatDuration(dur);
+    }
+
+    playBtn.addEventListener('click', () => {
+      // Andere Audio-Instanzen pausieren
+      audioInstances.forEach((inst, id) => {
+        if (id !== msgId && !inst.audio.paused) {
+          inst.audio.pause();
+          inst.playBtn.innerHTML = inst.playIcon;
+          inst.wave.classList.remove('playing');
+        }
+      });
+      if (audio.paused) {
+        audio.play().catch(() => {});
+        playBtn.innerHTML = pauseIcon;
+        wave.classList.add('playing');
+      } else {
+        audio.pause();
+        playBtn.innerHTML = playIcon;
+        wave.classList.remove('playing');
+      }
+    });
+
+    wave.addEventListener('click', (e) => {
+      const rect = wave.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const dur = audio.duration || duration || 0;
+      if (dur && isFinite(dur)) {
+        audio.currentTime = ratio * dur;
+        updateTime();
+      }
+    });
+
+    audio.addEventListener('timeupdate', updateTime);
+    audio.addEventListener('loadedmetadata', updateTime);
+    audio.addEventListener('ended', () => {
+      playBtn.innerHTML = playIcon;
+      wave.classList.remove('playing');
+      audio.currentTime = 0;
+      updateTime();
+    });
+    audio.addEventListener('error', () => {
+      timeEl.textContent = 'Fehler';
+    });
+
+    return wrap;
+  }
+
+  function formatDuration(sec) {
+    if (!sec || !isFinite(sec)) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
   // --- Nachrichten ---
   const messagesRef = query(ref(db, 'messages'), limitToLast(200));
   let firstLoad = true;
@@ -1130,6 +1549,10 @@
       });
       bubble.appendChild(img);
     }
+    if (data.audio) {
+      const audioEl = buildAudioElement(data.audio, data.audioDuration, msgId);
+      bubble.appendChild(audioEl);
+    }
 
     msgDiv.appendChild(meta);
     msgDiv.appendChild(bubble);
@@ -1145,6 +1568,9 @@
   }
 
   function renderAllMessages() {
+    // Audio-Instanzen stoppen und leeren
+    audioInstances.forEach(inst => { try { inst.audio.pause(); } catch {} });
+    audioInstances.clear();
     messagesEl.innerHTML = '';
     renderedIds.clear();
     messageDataCache.forEach((data, msgId) => {
@@ -1165,6 +1591,8 @@
       if (el) el.remove();
       renderedIds.delete(msgId);
       messageDataCache.delete(msgId);
+      const inst = audioInstances.get(msgId);
+      if (inst) { try { inst.audio.pause(); } catch {} audioInstances.delete(msgId); }
     } catch (err) {
       alert('Löschen fehlgeschlagen: ' + err.message);
     }
@@ -1184,6 +1612,8 @@
     if (el) el.remove();
     renderedIds.delete(msgId);
     messageDataCache.delete(msgId);
+    const inst = audioInstances.get(msgId);
+    if (inst) { try { inst.audio.pause(); } catch {} audioInstances.delete(msgId); }
   });
 
   overlay.addEventListener('click', () => {
@@ -1193,11 +1623,14 @@
 
   window.addEventListener('beforeunload', () => {
     remove(myTypingRef).catch(() => {});
+    audioInstances.forEach(inst => { try { inst.audio.pause(); } catch {} });
   });
 
   // --- Initial anwenden ---
   applySettings();
   setTimeout(() => { statusEl.textContent = 'online'; }, 1500);
+  const statusWrapper = document.getElementById('status');
+  setTimeout(() => { statusWrapper.classList.add('online'); }, 1500);
 </script>
 </body>
 </html>
