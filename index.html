@@ -1342,7 +1342,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, push, onChildAdded, serverTimestamp, query, limitToLast, remove, onValue, onDisconnect, set, onChildRemoved }
+  import { getDatabase, ref, push, onChildAdded, serverTimestamp, query, limitToLast, remove, onValue, onDisconnect, set, onChildRemoved, get }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -1365,6 +1365,12 @@
   const ADMIN_EMAIL = "lzhenwei.dev@gmail.com";
   const GIPHY_API_KEY = "tgDR1Jq2TyKALF84X4aCE9QaMKTrHmLJ";
   const KLIPY_API_KEY = "qgMXXNoOA0WdY5aMYdihwxTJruLGy17r8M2FwSp2qbbgQ1DosIcbegoVfEl1JrfU";
+
+  // Anti-Spam Parameter
+  const SPAM_THRESHOLD = 20;       // 20 gleiche Nachrichten
+  const SPAM_WINDOW_MS = 10000;    // innerhalb 10 Sekunden
+  const SPAM_BASE_DURATION = 60000; // 1 Minute Basis-Bann
+  const SPAM_MULTIPLY_AT = 5;      // ab dem 5. Bann verdoppelt sich die Dauer
 
   // --- Partikel ---
   (function createParticles() {
@@ -1467,6 +1473,10 @@
     localStorage.setItem('chatGuestId', id);
     return id;
   })();
+
+  // Anti-Spam State
+  let spamHistory = []; // {text, time}
+  let spamInProgress = false;
 
   // --- Toast ---
   let toastTimeout = null;
@@ -1696,7 +1706,6 @@
     updatePresence();
     checkBanStatus();
     renderAllMessages();
-    // Name-Modal nur zeigen, wenn kein Name gesetzt und nicht angemeldet
     if (!userName && !currentUser) {
       showNameModal();
     }
@@ -1956,6 +1965,68 @@
   inputEl.addEventListener('input', updateSendState);
   updateSendState();
 
+  // --- Anti-Spam ---
+  function recordSpamAttempt(text) {
+    const now = Date.now();
+    // Alte Einträge außerhalb des Zeitfensters entfernen
+    spamHistory = spamHistory.filter(e => now - e.time < SPAM_WINDOW_MS);
+    if (text) {
+      spamHistory.push({ text: text.trim(), time: now });
+    }
+  }
+
+  function isSpamming(text) {
+    if (!text) return false;
+    const trimmed = text.trim();
+    if (!trimmed) return false;
+    const now = Date.now();
+    const recent = spamHistory.filter(e => now - e.time < SPAM_WINDOW_MS && e.text === trimmed);
+    return recent.length >= SPAM_THRESHOLD;
+  }
+
+  async function triggerAutoBan() {
+    if (spamInProgress) return;
+    spamInProgress = true;
+    const key = getMyBanKey();
+    try {
+      // Bann-Anzahl aus DB lesen
+      const countSnap = await get(ref(db, 'banCounts/' + key));
+      const count = (countSnap.val() || 0) + 1;
+      await set(ref(db, 'banCounts/' + key), count);
+      // Dauer: Basis 1 Minute, ab dem 5. Bann verdoppelt sich
+      let duration = SPAM_BASE_DURATION;
+      if (count >= SPAM_MULTIPLY_AT) {
+        // Ab dem 5. Bann: 2^(count - 5 + 1) = 2^(count - 4)
+        const factor = Math.pow(2, count - SPAM_MULTIPLY_AT + 1);
+        duration = SPAM_BASE_DURATION * factor;
+      }
+      const until = Date.now() + duration;
+      await set(ref(db, 'bans/' + key), {
+        reason: 'Spamming. Automatisierter Bann.',
+        until,
+        bannedAt: serverTimestamp(),
+        bannedBy: 'System (Auto-Ban)',
+        userName: userName || 'Gast',
+        autoBan: true,
+        banCount: count
+      });
+      spamHistory = [];
+      showToast(`Du wurdest automatisch für ${Math.round(duration / 60000)} Min. gebannt (Spamming).`, 4000);
+    } catch (err) {
+      console.error('Auto-Ban fehlgeschlagen:', err);
+    } finally {
+      spamInProgress = false;
+    }
+  }
+
+  function checkSpamAndBan(text) {
+    if (isSpamming(text)) {
+      triggerAutoBan();
+      return true;
+    }
+    return false;
+  }
+
   // --- Bann-Prüfung ---
   function checkBanStatus() {
     const key = getMyBanKey();
@@ -1985,6 +2056,13 @@
     const image = pendingImage;
     const audio = pendingAudio;
     if (!text && !image && !audio) return;
+
+    // Anti-Spam: nur Text-Nachrichten prüfen
+    if (text) {
+      recordSpamAttempt(text);
+      if (checkSpamAndBan(text)) return;
+    }
+
     sendBtn.disabled = true;
     clearTimeout(typingTimeout); setTyping(false);
     const payload = {
@@ -2258,7 +2336,6 @@
     if (!own) maybeNotify(data);
   }, (error) => { statusEl.textContent = 'Fehler: ' + error.message; });
 
-  // Nach kurzer Zeit Loading beenden
   setTimeout(() => {
     loadingBar.classList.remove('active');
     loadingOverlay.classList.remove('active');
@@ -2322,7 +2399,7 @@
     active.forEach(([key, ban]) => {
       const row = document.createElement('div'); row.className = 'admin-user-row';
       const name = document.createElement('span'); name.className = 'u-name';
-      name.textContent = shortName(ban.userName || key);
+      name.textContent = shortName(ban.userName || key) + (ban.autoBan ? ' (Auto)' : '');
       name.title = ban.userName || key;
       const status = document.createElement('span'); status.className = 'u-status';
       const mins = Math.max(1, Math.round((ban.until - now) / 60000));
@@ -2354,7 +2431,6 @@
   updatePresence();
   checkBanStatus();
 
-  // Name-Modal, falls noch kein Name gesetzt (und auch nicht gleich per Auth)
   setTimeout(() => {
     if (!userName && !currentUser) showNameModal();
   }, 300);
