@@ -131,7 +131,7 @@
       .chat-header { padding: 12px 14px; font-size: 16px; }
       .login-hint { padding: 5px 14px; font-size: 11px; }
       #messages { padding: 10px; gap: 6px; }
-      .message { max-width: 88%; }
+      .message { max-width: 92%; }
       .message .bubble { font-size: calc(var(--font-size) - 0.5px); padding: 9px 12px; }
       .message .meta { font-size: 10px; }
       .input-area { padding: 8px; gap: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
@@ -148,6 +148,7 @@
       #gifProviderSwitch { font-size: 12px; }
       .settings-panel { width: 100% !important; max-width: 100% !important; height: 100dvh !important; border-radius: 0 !important; }
       .admin-panel { width: 100% !important; max-width: 100% !important; height: 100dvh !important; border-radius: 0 !important; }
+      #nameModalBox { max-width: 94vw !important; }
     }
 
     @media (max-width: 380px) {
@@ -242,6 +243,50 @@
     #presence-bar svg { width: 16px; height: 16px; fill: currentColor; animation: pulseDot 2.4s infinite; }
     #online-count { font-weight: 700; }
 
+    /* ---------- Ladenbalken ---------- */
+    #loadingBar {
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      background-size: 200% 100%;
+      animation: loadingShimmer 1.2s linear infinite;
+      display: none;
+      flex-shrink: 0;
+    }
+    #loadingBar.active { display: block; }
+    @keyframes loadingShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    #loadingOverlay {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-messages);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 50;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    #loadingOverlay.active { display: flex; opacity: 1; }
+    .loading-spinner {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      animation: spinner 0.8s linear infinite;
+    }
+    @keyframes spinner {
+      to { transform: rotate(360deg); }
+    }
+    .loading-text {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
     /* ---------- Nachrichten ---------- */
     #messages {
       flex: 1;
@@ -249,7 +294,7 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
       background: var(--bg-messages);
       -webkit-overflow-scrolling: touch;
       scroll-behavior: smooth;
@@ -262,62 +307,100 @@
     .message {
       display: flex;
       flex-direction: column;
-      max-width: 80%;
+      max-width: 82%;
       position: relative;
-      animation: messageIn 0.45s cubic-bezier(0.21, 1.02, 0.73, 1);
-      transition: transform 0.2s ease;
+      animation: messageIn 0.5s cubic-bezier(0.21, 1.02, 0.73, 1);
+      transition: transform 0.25s ease;
     }
-    .message:hover { transform: translateY(-1px); }
+    .message:hover { transform: translateY(-2px); }
     @keyframes messageIn {
-      0% { opacity: 0; transform: translateY(18px) scale(0.94); }
-      60% { opacity: 1; transform: translateY(-3px) scale(1.02); }
+      0% { opacity: 0; transform: translateY(22px) scale(0.92); }
+      60% { opacity: 1; transform: translateY(-4px) scale(1.02); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     .message.own { align-self: flex-end; }
-    .message .meta { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; padding: 0 4px; display: flex; align-items: center; gap: 6px; word-break: break-word; flex-wrap: wrap; }
-    .message.own .meta { text-align: right; justify-content: flex-end; }
+    .message.own .meta { justify-content: flex-end; text-align: right; }
+    .message .meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      word-break: break-word;
+      flex-wrap: wrap;
+      animation: metaFade 0.6s ease;
+    }
+    @keyframes metaFade {
+      from { opacity: 0; transform: translateX(-6px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
     .message .bubble {
-      padding: 10px 14px;
-      border-radius: 18px;
+      padding: 12px 16px;
+      border-radius: 20px;
       font-size: var(--font-size);
-      line-height: 1.4;
+      line-height: 1.5;
       word-break: break-word;
       white-space: pre-wrap;
-      transition: box-shadow 0.25s, transform 0.2s;
+      transition: box-shadow 0.3s, transform 0.25s;
       position: relative;
+      width: fit-content;
+      max-width: 100%;
     }
     .message:not(.own) .bubble {
       background: var(--bg-bubble-other);
       color: var(--text-main);
-      border-bottom-left-radius: 4px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border-bottom-left-radius: 6px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.08);
     }
     .message.own .bubble {
       background: var(--bg-bubble-own);
       color: var(--text-own);
-      border-bottom-right-radius: 4px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+      border-bottom-right-radius: 6px;
+      box-shadow: 0 5px 18px color-mix(in srgb, var(--bg-bubble-own) 35%, transparent);
     }
-    .message:hover .bubble { box-shadow: 0 6px 20px rgba(0,0,0,0.16); }
-    .message .bubble img { max-width: 100%; border-radius: 12px; display: block; margin-top: 4px; cursor: pointer; transition: transform 0.25s; }
-    .message .bubble img:hover { transform: scale(1.02); }
+    .message:hover .bubble {
+      box-shadow: 0 8px 26px rgba(0,0,0,0.16);
+    }
+    .message:not(.own):hover .bubble {
+      box-shadow: 0 8px 26px rgba(0,0,0,0.12);
+    }
+    .message .bubble img {
+      max-width: 100%;
+      width: auto;
+      border-radius: 14px;
+      display: block;
+      margin-top: 6px;
+      cursor: pointer;
+      transition: transform 0.3s cubic-bezier(0.21, 1.02, 0.73, 1), box-shadow 0.3s;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .message .bubble img:hover {
+      transform: scale(1.03);
+      box-shadow: 0 6px 22px rgba(0,0,0,0.2);
+    }
+    .message .bubble .text-content {
+      display: block;
+    }
 
     .admin-badge {
-      background: #e74c3c;
+      background: linear-gradient(135deg, #e74c3c, #c0392b);
       color: white;
       font-size: 9px;
       font-weight: 700;
-      padding: 1px 6px;
+      padding: 2px 7px;
       border-radius: 10px;
       text-transform: uppercase;
       letter-spacing: 0.4px;
+      box-shadow: 0 2px 6px rgba(231,76,60,0.4);
     }
     .guest-badge {
       background: #999;
       color: #fff;
       font-size: 9px;
       font-weight: 700;
-      padding: 1px 6px;
+      padding: 2px 7px;
       border-radius: 10px;
       text-transform: uppercase;
     }
@@ -327,12 +410,12 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      min-width: 200px;
+      min-width: 220px;
       padding: 4px 0;
     }
     .audio-play-btn {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       border: none;
       background: rgba(255,255,255,0.25);
@@ -342,18 +425,22 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: transform 0.15s, background 0.2s;
+      transition: transform 0.15s, background 0.2s, box-shadow 0.2s;
     }
-    .message:not(.own) .audio-play-btn { background: var(--accent); color: white; }
-    .audio-play-btn:hover { transform: scale(1.08); }
-    .audio-play-btn:active { transform: scale(0.92); }
-    .audio-play-btn svg { width: 18px; height: 18px; fill: currentColor; }
+    .message:not(.own) .audio-play-btn {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+    .audio-play-btn:hover { transform: scale(1.1); }
+    .audio-play-btn:active { transform: scale(0.9); }
+    .audio-play-btn svg { width: 20px; height: 20px; fill: currentColor; }
     .audio-wave {
       flex: 1;
       display: flex;
       align-items: center;
       gap: 2px;
-      height: 32px;
+      height: 34px;
       cursor: pointer;
     }
     .audio-wave .bar {
@@ -425,7 +512,7 @@
       display: flex;
       align-items: center;
       gap: 4px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
     }
     .typing-bubble .dot {
       width: 7px;
@@ -458,6 +545,10 @@
       gap: 8px;
       align-items: center;
       flex-shrink: 0;
+      transition: box-shadow 0.3s;
+    }
+    .input-area:focus-within {
+      box-shadow: 0 -4px 20px color-mix(in srgb, var(--accent) 12%, transparent);
     }
     .input-area input[type="text"] {
       flex: 1;
@@ -467,13 +558,13 @@
       border-radius: 24px;
       font-size: var(--font-size);
       outline: none;
-      transition: border 0.2s, box-shadow 0.25s;
+      transition: border 0.2s, box-shadow 0.3s, background 0.3s;
       background: var(--bg-chat);
       color: var(--text-main);
     }
     .input-area input[type="text"]:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
     }
     .input-area button {
       background: var(--accent);
@@ -485,15 +576,19 @@
       font-size: var(--font-size);
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.2s, transform 0.1s, box-shadow 0.25s;
+      transition: background 0.2s, transform 0.12s, box-shadow 0.3s;
       white-space: nowrap;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
     }
-    .input-area button:hover { background: var(--accent-hover); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
-    .input-area button:active { transform: scale(0.95); }
+    .input-area button:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 40%, transparent);
+      transform: translateY(-1px);
+    }
+    .input-area button:active { transform: scale(0.94); }
     .input-area button:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
     .input-area button svg { width: 18px; height: 18px; fill: currentColor; }
     #imageBtn, #gifBtn, #audioBtn { background: #e4e6eb; color: #050505; padding: 0 14px; font-weight: 700; }
@@ -511,17 +606,17 @@
       align-items: center;
       gap: 10px;
       flex-shrink: 0;
-      animation: previewIn 0.25s ease;
+      animation: previewIn 0.3s ease;
     }
     @keyframes previewIn {
-      from { opacity: 0; transform: translateY(10px); }
+      from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
     }
     [data-theme="dark"] #imagePreview { background: #2a2b2c; }
     #imagePreview img { max-height: 60px; border-radius: 8px; }
     #imagePreview .info { font-size: 12px; color: var(--text-muted); flex: 1; }
     #imagePreview button { background: #e74c3c; color: white; border: none; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: transform 0.15s; }
-    #imagePreview button:hover { transform: scale(1.15); }
+    #imagePreview button:hover { transform: scale(1.15) rotate(90deg); }
     #imagePreview button svg { width: 14px; height: 14px; fill: currentColor; }
     #previewAudio { height: 40px; max-width: 260px; }
 
@@ -582,7 +677,7 @@
     @keyframes zoomIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
     /* ---------- GIF-Suche ---------- */
-    #gifSearchContainer { display: none; padding: 10px; background: #f7f7f7; border-top: 1px solid var(--border); flex-direction: column; gap: 10px; max-height: 300px; flex-shrink: 0; animation: previewIn 0.25s ease; }
+    #gifSearchContainer { display: none; padding: 10px; background: #f7f7f7; border-top: 1px solid var(--border); flex-direction: column; gap: 10px; max-height: 300px; flex-shrink: 0; animation: previewIn 0.3s ease; }
     [data-theme="dark"] #gifSearchContainer { background: #2a2b2c; }
     #gifProviderSwitch { display: flex; gap: 12px; align-items: center; font-size: 13px; color: var(--text-muted); flex-wrap: wrap; }
     #gifProviderSwitch label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
@@ -612,10 +707,10 @@
       align-items: center;
       justify-content: center;
       min-height: 90px;
-      transition: transform 0.15s, box-shadow 0.2s;
+      transition: transform 0.2s, box-shadow 0.2s;
     }
     [data-theme="dark"] #gifResults .gif-item { background: #3a3b3c; }
-    #gifResults .gif-item:hover { transform: scale(1.04); box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+    #gifResults .gif-item:hover { transform: scale(1.05); box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
     #gifResults .gif-item img {
       width: 100%;
       height: auto;
@@ -728,13 +823,13 @@
       border-radius: 10px;
       background: var(--bg-messages);
       font-size: 13px;
-      transition: background 0.2s;
+      transition: background 0.2s, transform 0.15s;
     }
-    .admin-user-row:hover { background: color-mix(in srgb, var(--accent) 12%, var(--bg-messages)); }
+    .admin-user-row:hover { background: color-mix(in srgb, var(--accent) 12%, var(--bg-messages)); transform: translateX(2px); }
     .admin-user-row .u-name { flex: 1; word-break: break-word; font-weight: 500; }
     .admin-user-row .u-status { font-size: 11px; color: var(--text-muted); }
-    .admin-user-row .u-dot { width: 8px; height: 8px; border-radius: 50%; background: #27ae60; flex-shrink: 0; }
-    .admin-user-row .u-dot.offline { background: #bbb; }
+    .admin-user-row .u-dot { width: 8px; height: 8px; border-radius: 50%; background: #27ae60; flex-shrink: 0; animation: pulseDot 2s infinite; }
+    .admin-user-row .u-dot.offline { background: #bbb; animation: none; }
     .small-btn {
       border: none;
       border-radius: 8px;
@@ -882,6 +977,98 @@
     .online-list-panel h3 button:hover { transform: rotate(90deg); }
     .online-list-panel h3 button svg { width: 16px; height: 16px; fill: currentColor; }
 
+    /* ---------- Name-Modal ---------- */
+    #nameModalOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 4000;
+      padding: 20px;
+    }
+    #nameModalOverlay.open { display: flex; animation: fadeIn 0.3s; }
+    #nameModalBox {
+      background: var(--bg-chat);
+      color: var(--text-main);
+      border-radius: 24px;
+      padding: 32px 28px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+      border: 1px solid var(--glass-border);
+      animation: namePopIn 0.45s cubic-bezier(0.21, 1.02, 0.73, 1);
+    }
+    @keyframes namePopIn {
+      0% { opacity: 0; transform: scale(0.8) translateY(30px); }
+      60% { opacity: 1; transform: scale(1.03) translateY(-4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    #nameModalBox .name-icon {
+      width: 72px; height: 72px; margin: 0 auto 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 45%, transparent);
+      animation: iconFloat 3s ease-in-out infinite;
+    }
+    @keyframes iconFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    #nameModalBox .name-icon svg { width: 36px; height: 36px; fill: white; }
+    #nameModalBox h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    #nameModalBox p {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    #nameInput {
+      width: 100%;
+      padding: 14px 18px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      font-size: 15px;
+      outline: none;
+      background: var(--bg-messages);
+      color: var(--text-main);
+      text-align: center;
+      font-weight: 600;
+      transition: border 0.2s, box-shadow 0.3s, background 0.2s;
+      margin-bottom: 16px;
+    }
+    #nameInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
+      background: var(--bg-chat);
+    }
+    #nameConfirmBtn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.3s;
+      box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+    #nameConfirmBtn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 50%, transparent);
+    }
+    #nameConfirmBtn:active { transform: scale(0.97); }
+    #nameConfirmBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
     /* ---------- Toast ---------- */
     #toast {
       position: fixed;
@@ -939,7 +1126,13 @@
       <button id="loginBtn">Mit Google anmelden</button>
     </div>
   </div>
+
+  <div id="loadingBar"></div>
   <div id="messages"></div>
+  <div id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Nachrichten werden geladen…</div>
+  </div>
 
   <div id="gifSearchContainer">
     <div id="gifProviderSwitch">
@@ -1132,6 +1325,19 @@
   </div>
 </div>
 
+<!-- Name-Modal -->
+<div id="nameModalOverlay">
+  <div id="nameModalBox">
+    <div class="name-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+    </div>
+    <h2>Willkommen!</h2>
+    <p>Wie möchtest du im Chat heißen?</p>
+    <input type="text" id="nameInput" placeholder="Dein Benutzername" maxlength="5000000000" autocomplete="off">
+    <button id="nameConfirmBtn">Los geht's</button>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script type="module">
@@ -1224,6 +1430,11 @@
   const onlineListOverlay = document.getElementById('onlineListOverlay');
   const onlineListClose = document.getElementById('onlineListClose');
   const onlineListBody = document.getElementById('onlineListBody');
+  const loadingBar = document.getElementById('loadingBar');
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  const nameModalOverlay = document.getElementById('nameModalOverlay');
+  const nameInput = document.getElementById('nameInput');
+  const nameConfirmBtn = document.getElementById('nameConfirmBtn');
   const toast = document.getElementById('toast');
 
   // Settings UI
@@ -1245,11 +1456,12 @@
   // --- State ---
   let currentUser = null;
   let isAdmin = false;
-  let userName = localStorage.getItem('chatUserName') || 'Gast';
+  let userName = localStorage.getItem('chatUserName') || '';
   let pendingImage = null;
   let pendingAudio = null;
   let banModalTarget = null;
   let currentBanInfo = null;
+  let initialLoadDone = false;
   const guestId = localStorage.getItem('chatGuestId') || (() => {
     const id = 'guest-' + Math.random().toString(36).substring(2, 12);
     localStorage.setItem('chatGuestId', id);
@@ -1377,7 +1589,32 @@
     renderAllMessages();
   });
 
-  // --- Benachrichtigungen (nur bei offenem Tab) ---
+  // --- Name-Modal ---
+  function showNameModal() {
+    nameInput.value = '';
+    nameModalOverlay.classList.add('open');
+    setTimeout(() => nameInput.focus(), 300);
+    nameConfirmBtn.disabled = true;
+  }
+  nameInput.addEventListener('input', () => {
+    nameConfirmBtn.disabled = !nameInput.value.trim();
+  });
+  nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && nameInput.value.trim()) confirmName();
+  });
+  nameConfirmBtn.addEventListener('click', confirmName);
+  function confirmName() {
+    const val = nameInput.value.trim().slice(0, 5000000000);
+    if (!val) return;
+    userName = val;
+    localStorage.setItem('chatUserName', userName);
+    nameModalOverlay.classList.remove('open');
+    updatePresence();
+    renderAllMessages();
+    showToast(`Willkommen, ${shortName(userName)}!`);
+  }
+
+  // --- Benachrichtigungen ---
   function updateNotifyButton() {
     if (!('Notification' in window)) { notifyBtn.style.display = 'none'; return; }
     if (Notification.permission === 'default') notifyBtn.style.display = 'inline-flex';
@@ -1414,7 +1651,7 @@
           silent: false
         });
         notif.onclick = () => { window.focus(); notif.close(); };
-      } catch (e) { /* ignore */ }
+      } catch (e) {}
     } else {
       showToast(`${shortName(title)}: ${body.slice(0, 60)}`);
     }
@@ -1431,7 +1668,7 @@
       setUserName.disabled = true;
       setUserName.title = 'Als angemeldeter Nutzer wird der Google-Name verwendet';
     } else {
-      loginStatusText.textContent = 'Nicht angemeldet – du schreibst als Gast';
+      loginStatusText.textContent = userName ? `Du schreibst als Gast: ${shortName(userName)}` : 'Nicht angemeldet – du schreibst als Gast';
       loginBtn.textContent = 'Mit Google anmelden';
       loginBtn.classList.remove('logout-btn');
       loginBtn.onclick = async () => {
@@ -1453,12 +1690,16 @@
     } else {
       currentUser = null;
       isAdmin = false;
-      userName = localStorage.getItem('chatUserName') || 'Gast';
+      userName = localStorage.getItem('chatUserName') || '';
     }
     updateLoginUI();
     updatePresence();
     checkBanStatus();
     renderAllMessages();
+    // Name-Modal nur zeigen, wenn kein Name gesetzt und nicht angemeldet
+    if (!userName && !currentUser) {
+      showNameModal();
+    }
   });
 
   // --- Präsenz + Typing ---
@@ -1469,7 +1710,7 @@
 
   function updatePresence() {
     const data = {
-      name: userName,
+      name: userName || 'Gast',
       uid: currentUser?.uid || null,
       email: currentUser?.email || null,
       guestId: currentUser ? null : guestId,
@@ -1547,7 +1788,7 @@
   function setTyping(active) {
     if (active === isTyping) return;
     isTyping = active;
-    if (active) set(myTypingRef, { name: userName, startedAt: serverTimestamp() }).catch(() => {});
+    if (active) set(myTypingRef, { name: userName || 'Gast', startedAt: serverTimestamp() }).catch(() => {});
     else remove(myTypingRef).catch(() => {});
   }
   inputEl.addEventListener('input', () => {
@@ -1739,6 +1980,7 @@
   // --- Senden ---
   async function sendMessage() {
     if (currentBanInfo && currentBanInfo.until > Date.now()) { showBanPopup(currentBanInfo); return; }
+    if (!userName) { showNameModal(); return; }
     const text = inputEl.value.trim();
     const image = pendingImage;
     const audio = pendingAudio;
@@ -1831,6 +2073,7 @@
 
   async function sendGifMessage(gifUrl) {
     if (currentBanInfo && currentBanInfo.until > Date.now()) { showBanPopup(currentBanInfo); return; }
+    if (!userName) { showNameModal(); return; }
     gifSearchContainer.style.display = 'none';
     gifResults.innerHTML = ''; gifSearchInput.value = ''; gifAttribution.textContent = '';
     clearTimeout(typingTimeout); setTyping(false);
@@ -1953,7 +2196,12 @@
     }
 
     const bubble = document.createElement('div'); bubble.className = 'bubble';
-    if (data.text) { const t = document.createElement('div'); t.textContent = data.text; bubble.appendChild(t); }
+    if (data.text) {
+      const t = document.createElement('div');
+      t.className = 'text-content';
+      t.textContent = data.text;
+      bubble.appendChild(t);
+    }
     if (data.gifUrl) {
       const img = document.createElement('img'); img.src = data.gifUrl; img.alt = 'GIF'; img.loading = 'lazy';
       img.addEventListener('click', () => { overlayImg.src = data.gifUrl; overlay.style.display = 'flex'; });
@@ -1999,12 +2247,23 @@
     } catch (err) { showToast('Löschen fehlgeschlagen: ' + err.message); }
   }
 
+  // Loading-Bar beim initialen Laden
+  loadingBar.classList.add('active');
+  loadingOverlay.classList.add('active');
+
   onChildAdded(messagesRef, (snapshot) => {
     const data = snapshot.val(); if (!data) return;
     const own = isOwnMessage(data);
     renderMessage(data, snapshot.key, own, true);
     if (!own) maybeNotify(data);
   }, (error) => { statusEl.textContent = 'Fehler: ' + error.message; });
+
+  // Nach kurzer Zeit Loading beenden
+  setTimeout(() => {
+    loadingBar.classList.remove('active');
+    loadingOverlay.classList.remove('active');
+    initialLoadDone = true;
+  }, 1200);
 
   onChildRemoved(messagesRef, (snapshot) => {
     const msgId = snapshot.key;
@@ -2094,6 +2353,12 @@
   updateLoginUI();
   updatePresence();
   checkBanStatus();
+
+  // Name-Modal, falls noch kein Name gesetzt (und auch nicht gleich per Auth)
+  setTimeout(() => {
+    if (!userName && !currentUser) showNameModal();
+  }, 300);
+
   setTimeout(() => { statusEl.textContent = 'online'; statusWrapper.classList.add('online'); }, 1500);
 </script>
 </body>
