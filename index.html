@@ -846,6 +846,8 @@
     .small-btn.unban { background: #27ae60; color: white; }
     .small-btn.unban:hover { background: #1e8449; }
     .small-btn.ghost { background: var(--bg-chat); color: var(--text-main); border: 1px solid var(--border); }
+    .small-btn.danger { background: linear-gradient(135deg, #e74c3c, #c0392b); color: white; padding: 10px 16px; font-size: 13px; }
+    .small-btn.danger:hover { background: linear-gradient(135deg, #c0392b, #a93226); transform: scale(1.03); }
     .empty-note { font-size: 12px; color: var(--text-muted); text-align: center; padding: 12px; }
 
     /* ---------- Bann-Modal ---------- */
@@ -1069,6 +1071,72 @@
     #nameConfirmBtn:active { transform: scale(0.97); }
     #nameConfirmBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+    /* ---------- Server-Shutdown-Overlay ---------- */
+    #shutdownOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.95);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 5000;
+      backdrop-filter: blur(10px);
+    }
+    #shutdownOverlay.open { display: flex; animation: fadeIn 0.3s; }
+    .shutdown-box {
+      text-align: center;
+      color: #fff;
+      max-width: 420px;
+      width: 100%;
+      padding: 20px;
+    }
+    .shutdown-count {
+      font-size: 140px;
+      font-weight: 900;
+      line-height: 1;
+      background: linear-gradient(135deg, #e74c3c, #ff6b6b);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: countPop 1s ease-in-out;
+      text-shadow: 0 0 60px rgba(231,76,60,0.4);
+    }
+    @keyframes countPop {
+      0% { transform: scale(0.3); opacity: 0; }
+      50% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .shutdown-text {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 16px;
+      color: #e74c3c;
+      letter-spacing: 1px;
+      animation: shutdownPulse 1s infinite;
+    }
+    @keyframes shutdownPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .shutdown-sub {
+      font-size: 13px;
+      color: #aaa;
+      margin-top: 10px;
+    }
+    .shutdown-progress {
+      height: 4px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px;
+      margin-top: 24px;
+      overflow: hidden;
+    }
+    .shutdown-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #e74c3c, #ff6b6b);
+      width: 0%;
+      transition: width 0.3s linear;
+    }
+
     /* ---------- Toast ---------- */
     #toast {
       position: fixed;
@@ -1284,6 +1352,11 @@
         <div class="settings-group-title">Gebannte Nutzer</div>
         <div class="admin-list" id="adminBannedList"></div>
       </div>
+      <div class="settings-group">
+        <div class="settings-group-title">Server-Aktionen</div>
+        <button class="small-btn danger" id="shutdownBtn" style="width:100%;">⚠️ Server Shutdown (alle Nachrichten löschen)</button>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:6px; text-align:center;">Löst bei allen Nutzern eine 3-2-1-Animation aus und leert den Chat.</div>
+      </div>
     </div>
   </div>
 </div>
@@ -1322,6 +1395,16 @@
     <div class="ban-time" id="banPopupTime">Dauer: –</div>
     <div class="ban-until" id="banPopupUntil"></div>
     <button id="banPopupClose">Verstanden</button>
+  </div>
+</div>
+
+<!-- Server-Shutdown-Overlay -->
+<div id="shutdownOverlay">
+  <div class="shutdown-box">
+    <div class="shutdown-count" id="shutdownCount">3</div>
+    <div class="shutdown-text" id="shutdownText">SERVER SHUTDOWN</div>
+    <div class="shutdown-sub" id="shutdownSub">Alle Nachrichten werden gelöscht…</div>
+    <div class="shutdown-progress"><div class="shutdown-progress-bar" id="shutdownProgressBar"></div></div>
   </div>
 </div>
 
@@ -1367,10 +1450,10 @@
   const KLIPY_API_KEY = "qgMXXNoOA0WdY5aMYdihwxTJruLGy17r8M2FwSp2qbbgQ1DosIcbegoVfEl1JrfU";
 
   // Anti-Spam Parameter
-  const SPAM_THRESHOLD = 20;       // 20 gleiche Nachrichten
-  const SPAM_WINDOW_MS = 10000;    // innerhalb 10 Sekunden
+  const SPAM_THRESHOLD = 8;         // 8 gleiche Nachrichten
+  const SPAM_WINDOW_MS = 10000;     // innerhalb 10 Sekunden
   const SPAM_BASE_DURATION = 60000; // 1 Minute Basis-Bann
-  const SPAM_MULTIPLY_AT = 5;      // ab dem 5. Bann verdoppelt sich die Dauer
+  const SPAM_MULTIPLY_AT = 5;       // ab dem 5. Bann verdoppelt sich die Dauer
 
   // --- Partikel ---
   (function createParticles() {
@@ -1442,6 +1525,12 @@
   const nameInput = document.getElementById('nameInput');
   const nameConfirmBtn = document.getElementById('nameConfirmBtn');
   const toast = document.getElementById('toast');
+  const shutdownBtn = document.getElementById('shutdownBtn');
+  const shutdownOverlay = document.getElementById('shutdownOverlay');
+  const shutdownCount = document.getElementById('shutdownCount');
+  const shutdownText = document.getElementById('shutdownText');
+  const shutdownSub = document.getElementById('shutdownSub');
+  const shutdownProgressBar = document.getElementById('shutdownProgressBar');
 
   // Settings UI
   const settingsBtn = document.getElementById('settingsBtn');
@@ -1468,6 +1557,8 @@
   let banModalTarget = null;
   let currentBanInfo = null;
   let initialLoadDone = false;
+  let shutdownInProgress = false;
+  let shutdownSeen = null;
   const guestId = localStorage.getItem('chatGuestId') || (() => {
     const id = 'guest-' + Math.random().toString(36).substring(2, 12);
     localStorage.setItem('chatGuestId', id);
@@ -1475,7 +1566,7 @@
   })();
 
   // Anti-Spam State
-  let spamHistory = []; // {text, time}
+  let spamHistory = [];
   let spamInProgress = false;
 
   // --- Toast ---
@@ -1968,11 +2059,8 @@
   // --- Anti-Spam ---
   function recordSpamAttempt(text) {
     const now = Date.now();
-    // Alte Einträge außerhalb des Zeitfensters entfernen
     spamHistory = spamHistory.filter(e => now - e.time < SPAM_WINDOW_MS);
-    if (text) {
-      spamHistory.push({ text: text.trim(), time: now });
-    }
+    if (text) spamHistory.push({ text: text.trim(), time: now });
   }
 
   function isSpamming(text) {
@@ -1989,14 +2077,11 @@
     spamInProgress = true;
     const key = getMyBanKey();
     try {
-      // Bann-Anzahl aus DB lesen
       const countSnap = await get(ref(db, 'banCounts/' + key));
       const count = (countSnap.val() || 0) + 1;
       await set(ref(db, 'banCounts/' + key), count);
-      // Dauer: Basis 1 Minute, ab dem 5. Bann verdoppelt sich
       let duration = SPAM_BASE_DURATION;
       if (count >= SPAM_MULTIPLY_AT) {
-        // Ab dem 5. Bann: 2^(count - 5 + 1) = 2^(count - 4)
         const factor = Math.pow(2, count - SPAM_MULTIPLY_AT + 1);
         duration = SPAM_BASE_DURATION * factor;
       }
@@ -2048,8 +2133,96 @@
   }
   banPopupClose.addEventListener('click', () => banPopup.classList.remove('open'));
 
+  // --- Server-Shutdown-Overlay anzeigen ---
+  function showShutdownAnimation(onDone) {
+    if (shutdownInProgress) return;
+    shutdownInProgress = true;
+    shutdownOverlay.classList.add('open');
+    let count = 3;
+    shutdownCount.textContent = count;
+    shutdownText.textContent = 'SERVER SHUTDOWN';
+    shutdownSub.textContent = 'Alle Nachrichten werden gelöscht…';
+    shutdownProgressBar.style.width = '0%';
+    // Neu starten der Animation
+    shutdownCount.style.animation = 'none';
+    void shutdownCount.offsetWidth;
+    shutdownCount.style.animation = 'countPop 1s ease-in-out';
+
+    const interval = setInterval(() => {
+      count--;
+      shutdownProgressBar.style.width = ((3 - count) / 3 * 100) + '%';
+      if (count > 0) {
+        shutdownCount.textContent = count;
+        shutdownCount.style.animation = 'none';
+        void shutdownCount.offsetWidth;
+        shutdownCount.style.animation = 'countPop 1s ease-in-out';
+      } else {
+        clearInterval(interval);
+        shutdownCount.textContent = '0';
+        shutdownText.textContent = 'SHUTDOWN';
+        shutdownSub.textContent = 'Verbindung getrennt';
+        shutdownCount.style.animation = 'none';
+        void shutdownCount.offsetWidth;
+        shutdownCount.style.animation = 'countPop 1s ease-in-out';
+        setTimeout(() => {
+          shutdownOverlay.classList.remove('open');
+          shutdownInProgress = false;
+          if (onDone) onDone();
+        }, 1200);
+      }
+    }, 1000);
+  }
+
+  // --- Shutdown überwachen ---
+  const shutdownRef = ref(db, 'shutdown');
+  onValue(shutdownRef, (snap) => {
+    const data = snap.val();
+    if (!data || !data.at) return;
+    // Nur neue Shutdowns verarbeiten
+    if (shutdownSeen && shutdownSeen >= data.at) return;
+    shutdownSeen = data.at;
+    // Eigene Shutdown-Auslösung nicht doppelt anzeigen
+    if (data.by === (currentUser?.email || 'admin')) {
+      // Admin hat es selbst ausgelöst – Overlay nicht nochmal zeigen
+      return;
+    }
+    showShutdownAnimation();
+  });
+
+  // --- Shutdown auslösen (nur Admin) ---
+  shutdownBtn.addEventListener('click', async () => {
+    if (!isAdmin) return;
+    if (!confirm('⚠️ Server Shutdown wirklich ausführen?\n\nAlle Nachrichten werden gelöscht und alle Nutzer sehen eine 3-2-1-Animation.')) return;
+    try {
+      // Shutdown-Event setzen
+      await set(ref(db, 'shutdown'), {
+        at: Date.now(),
+        by: currentUser.email,
+        atServer: serverTimestamp()
+      });
+      // Eigene Animation abspielen
+      showShutdownAnimation(async () => {
+        // Nachrichten löschen
+        try {
+          await remove(ref(db, 'messages'));
+          showToast('Server Shutdown abgeschlossen – alle Nachrichten gelöscht');
+        } catch (err) {
+          showToast('Fehler beim Löschen: ' + err.message);
+        }
+        // Shutdown-Zustand zurücksetzen
+        setTimeout(async () => {
+          try { await remove(ref(db, 'shutdown')); } catch (e) {}
+        }, 1000);
+      });
+      adminOverlay.classList.remove('open');
+    } catch (err) {
+      showToast('Shutdown fehlgeschlagen: ' + err.message);
+    }
+  });
+
   // --- Senden ---
   async function sendMessage() {
+    if (shutdownInProgress) { showToast('Server wird heruntergefahren…'); return; }
     if (currentBanInfo && currentBanInfo.until > Date.now()) { showBanPopup(currentBanInfo); return; }
     if (!userName) { showNameModal(); return; }
     const text = inputEl.value.trim();
@@ -2057,7 +2230,6 @@
     const audio = pendingAudio;
     if (!text && !image && !audio) return;
 
-    // Anti-Spam: nur Text-Nachrichten prüfen
     if (text) {
       recordSpamAttempt(text);
       if (checkSpamAndBan(text)) return;
@@ -2150,6 +2322,7 @@
   }
 
   async function sendGifMessage(gifUrl) {
+    if (shutdownInProgress) { showToast('Server wird heruntergefahren…'); return; }
     if (currentBanInfo && currentBanInfo.until > Date.now()) { showBanPopup(currentBanInfo); return; }
     if (!userName) { showNameModal(); return; }
     gifSearchContainer.style.display = 'none';
@@ -2349,6 +2522,17 @@
     renderedIds.delete(msgId); messageDataCache.delete(msgId);
     const inst = audioInstances.get(msgId);
     if (inst) { try { inst.audio.pause(); } catch {} audioInstances.delete(msgId); }
+  });
+
+  // Wenn der gesamte messages-Knoten geleert wird (z.B. durch Shutdown), UI leeren
+  onValue(ref(db, 'messages'), (snap) => {
+    if (!snap.exists()) {
+      audioInstances.forEach(inst => { try { inst.audio.pause(); } catch {} });
+      audioInstances.clear();
+      messagesEl.innerHTML = '';
+      renderedIds.clear();
+      messageDataCache.clear();
+    }
   });
 
   overlay.addEventListener('click', () => { overlay.style.display = 'none'; overlayImg.removeAttribute('src'); });
