@@ -220,10 +220,35 @@
       transition: background 0.2s, transform 0.15s;
       color: white;
       flex-shrink: 0;
+      position: relative;
     }
     .icon-btn:hover { background: rgba(255,255,255,0.3); transform: rotate(30deg); }
     .icon-btn:active { transform: scale(0.9); }
     .icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
+    #adminBtn.has-reports::after {
+      content: attr(data-report-count);
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: #ff3b30;
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      box-shadow: 0 0 0 2px var(--accent);
+      animation: reportPulse 1.5s infinite;
+      z-index: 5;
+    }
+    @keyframes reportPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
 
     /* ---------- Präsenz ---------- */
     #presence-bar {
@@ -384,6 +409,82 @@
       display: block;
     }
 
+    /* Reply-Zitat in Bubble */
+    .reply-quote {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 10px;
+      margin: -4px 0 8px 0;
+      border-left: 3px solid currentColor;
+      border-radius: 6px;
+      background: rgba(0,0,0,0.08);
+      font-size: 12px;
+      opacity: 0.85;
+      cursor: pointer;
+      transition: background 0.2s;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .message.own .reply-quote { background: rgba(255,255,255,0.15); }
+    .reply-quote:hover { background: rgba(0,0,0,0.14); }
+    .message.own .reply-quote:hover { background: rgba(255,255,255,0.22); }
+    .reply-quote .rq-sender { font-weight: 700; flex-shrink: 0; }
+    .reply-quote .rq-text { word-break: break-word; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .reply-quote .rq-icon { flex-shrink: 0; opacity: 0.7; }
+
+    /* Reply-Vorschau in Eingabeleiste */
+    #replyPreviewBar {
+      display: none;
+      padding: 8px 12px;
+      background: #f7f7f7;
+      border-top: 1px solid var(--border);
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      animation: previewIn 0.3s ease;
+    }
+    [data-theme="dark"] #replyPreviewBar { background: #2a2b2c; }
+    #replyPreviewBar.active { display: flex; }
+    .reply-preview-content {
+      flex: 1;
+      min-width: 0;
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+      font-size: 12px;
+    }
+    .reply-preview-content .rp-sender {
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .reply-preview-content .rp-text {
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #replyPreviewBar button {
+      background: var(--bg-messages);
+      color: var(--text-main);
+      border: none;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s, background 0.2s;
+      flex-shrink: 0;
+    }
+    #replyPreviewBar button:hover {
+      background: #e74c3c;
+      color: white;
+      transform: rotate(90deg);
+    }
+    #replyPreviewBar button svg { width: 14px; height: 14px; fill: currentColor; }
+
     .admin-badge {
       background: linear-gradient(135deg, #e74c3c, #c0392b);
       color: white;
@@ -461,37 +562,29 @@
     }
     .audio-time { font-size: 11px; opacity: 0.75; font-variant-numeric: tabular-nums; flex-shrink: 0; }
 
-    .delete-btn {
+    /* Aktions-Buttons in Meta */
+    .msg-action-btn {
       background: transparent;
       border: none;
       cursor: pointer;
       padding: 2px;
       line-height: 1;
-      opacity: 0.5;
-      transition: opacity 0.2s, transform 0.15s;
+      opacity: 0.55;
+      transition: opacity 0.2s, transform 0.15s, color 0.2s;
       display: flex;
       align-items: center;
       color: var(--text-muted);
     }
-    .delete-btn:hover { opacity: 1; transform: scale(1.2); }
-    .delete-btn svg { width: 14px; height: 14px; fill: currentColor; }
-    .message.own .delete-btn { color: var(--text-own); }
-    .message.own .delete-btn:hover { color: #ff6b6b; }
+    .msg-action-btn:hover { opacity: 1; transform: scale(1.2); }
+    .msg-action-btn svg { width: 14px; height: 14px; fill: currentColor; }
+    .message.own .msg-action-btn { color: var(--text-own); }
 
-    .ban-btn {
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      padding: 2px;
-      line-height: 1;
-      opacity: 0.6;
-      transition: opacity 0.2s, transform 0.15s;
-      display: flex;
-      align-items: center;
-      color: #e74c3c;
-    }
-    .ban-btn:hover { opacity: 1; transform: scale(1.2); }
-    .ban-btn svg { width: 14px; height: 14px; fill: currentColor; }
+    .delete-btn:hover { color: #ff6b6b; }
+    .ban-btn { color: #e74c3c; }
+    .reply-btn:hover { color: var(--accent); }
+    .message.own .reply-btn:hover { color: #fff; }
+    .report-btn:hover { color: #f39c12; }
+    .message.own .report-btn:hover { color: #ffd166; }
 
     /* ---------- Typing-Indikator ---------- */
     #typing-indicator {
@@ -848,7 +941,43 @@
     .small-btn.ghost { background: var(--bg-chat); color: var(--text-main); border: 1px solid var(--border); }
     .small-btn.danger { background: linear-gradient(135deg, #e74c3c, #c0392b); color: white; padding: 10px 16px; font-size: 13px; }
     .small-btn.danger:hover { background: linear-gradient(135deg, #c0392b, #a93226); transform: scale(1.03); }
+    .small-btn.dismiss { background: #95a5a6; color: white; }
+    .small-btn.dismiss:hover { background: #7f8c8d; }
+    .small-btn.delete { background: #e67e22; color: white; }
+    .small-btn.delete:hover { background: #d35400; }
     .empty-note { font-size: 12px; color: var(--text-muted); text-align: center; padding: 12px; }
+
+    /* Report-Karte im Admin-Panel */
+    .report-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg-messages);
+      font-size: 12px;
+      border-left: 3px solid #f39c12;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .report-card:hover { background: color-mix(in srgb, #f39c12 10%, var(--bg-messages)); transform: translateX(2px); }
+    .report-card .rc-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .report-card .rc-head .rc-sender { font-weight: 700; }
+    .report-card .rc-reason { font-size: 12px; color: var(--text-main); font-style: italic; padding: 4px 0; }
+    .report-card .rc-msg {
+      padding: 6px 8px;
+      background: rgba(0,0,0,0.05);
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: break-word;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
+    [data-theme="dark"] .report-card .rc-msg { background: rgba(255,255,255,0.05); }
+    .report-card .rc-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 
     /* ---------- Bann-Modal ---------- */
     .ban-modal-overlay {
@@ -890,6 +1019,61 @@
     .ban-modal .modal-actions button:hover { transform: scale(1.04); }
     .ban-modal .cancel-btn { background: var(--bg-messages); color: var(--text-main); }
     .ban-modal .confirm-btn { background: #e74c3c; color: white; }
+
+    /* ---------- Report-Modal ---------- */
+    #reportModalOverlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: none; justify-content: center; align-items: center;
+      z-index: 1150; padding: 20px; backdrop-filter: blur(4px);
+    }
+    #reportModalOverlay.open { display: flex; animation: fadeIn 0.2s; }
+    .report-modal {
+      background: var(--bg-chat);
+      color: var(--text-main);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+      animation: panelIn 0.25s ease;
+      border: 1px solid var(--glass-border);
+    }
+    .report-modal h3 { margin: 0 0 12px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+    .report-modal .rm-preview {
+      padding: 8px 10px;
+      background: var(--bg-messages);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      word-break: break-word;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
+    .report-modal label { display: block; font-size: 12px; color: var(--text-muted); margin: 10px 0 4px; }
+    .report-modal select, .report-modal textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      background: var(--bg-chat);
+      color: var(--text-main);
+      outline: none;
+      font-family: inherit;
+    }
+    .report-modal textarea { resize: vertical; min-height: 60px; }
+    .report-modal .modal-actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+    .report-modal .modal-actions button {
+      border: none; border-radius: 10px; padding: 8px 16px; font-weight: 600;
+      cursor: pointer; font-size: 13px; transition: transform 0.15s;
+    }
+    .report-modal .modal-actions button:hover { transform: scale(1.04); }
+    .report-modal .cancel-btn { background: var(--bg-messages); color: var(--text-main); }
+    .report-modal .confirm-btn { background: #f39c12; color: white; }
 
     /* ---------- Bann-Popup ---------- */
     #banPopup {
@@ -1216,6 +1400,16 @@
     <div class="gif-attribution" id="gifAttribution"></div>
   </div>
 
+  <div id="replyPreviewBar">
+    <div class="reply-preview-content">
+      <div class="rp-sender" id="rpSender">Antwort an …</div>
+      <div class="rp-text" id="rpText">…</div>
+    </div>
+    <button id="cancelReply" title="Antwort abbrechen">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+
   <div id="imagePreview">
     <img id="previewImg" alt="Vorschau">
     <audio id="previewAudio" controls style="display:none"></audio>
@@ -1345,6 +1539,10 @@
     </div>
     <div class="settings-body">
       <div class="settings-group">
+        <div class="settings-group-title">🚩 Meldungen <span id="reportCountBadge" style="color:#e74c3c;"></span></div>
+        <div class="admin-list" id="adminReportsList"></div>
+      </div>
+      <div class="settings-group">
         <div class="settings-group-title">Online-Nutzer</div>
         <div class="admin-list" id="adminOnlineList"></div>
       </div>
@@ -1372,6 +1570,29 @@
     <div class="modal-actions">
       <button class="cancel-btn" id="banCancel">Abbrechen</button>
       <button class="confirm-btn" id="banConfirm">Bannen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Report-Modal -->
+<div id="reportModalOverlay">
+  <div class="report-modal">
+    <h3>🚩 Nachricht melden</h3>
+    <div class="rm-preview" id="reportPreview">…</div>
+    <label>Grund</label>
+    <select id="reportReasonSelect">
+      <option value="Spam">Spam</option>
+      <option value="Beleidigung / Hass">Beleidigung / Hass</option>
+      <option value="Unangemessene Inhalte">Unangemessene Inhalte</option>
+      <option value="Belästigung">Belästigung</option>
+      <option value="Falschinformation">Falschinformation</option>
+      <option value="Sonstiges">Sonstiges</option>
+    </select>
+    <label>Zusätzliche Details (optional)</label>
+    <textarea id="reportDetails" placeholder="Beschreibe das Problem…" maxlength="500"></textarea>
+    <div class="modal-actions">
+      <button class="cancel-btn" id="reportCancel">Abbrechen</button>
+      <button class="confirm-btn" id="reportConfirm">Melden</button>
     </div>
   </div>
 </div>
@@ -1449,11 +1670,10 @@
   const GIPHY_API_KEY = "tgDR1Jq2TyKALF84X4aCE9QaMKTrHmLJ";
   const KLIPY_API_KEY = "qgMXXNoOA0WdY5aMYdihwxTJruLGy17r8M2FwSp2qbbgQ1DosIcbegoVfEl1JrfU";
 
-  // Anti-Spam Parameter
-  const SPAM_THRESHOLD = 8;         // 8 gleiche Nachrichten
-  const SPAM_WINDOW_MS = 10000;     // innerhalb 10 Sekunden
-  const SPAM_BASE_DURATION = 60000; // 1 Minute Basis-Bann
-  const SPAM_MULTIPLY_AT = 5;       // ab dem 5. Bann verdoppelt sich die Dauer
+  const SPAM_THRESHOLD = 8;
+  const SPAM_WINDOW_MS = 10000;
+  const SPAM_BASE_DURATION = 60000;
+  const SPAM_MULTIPLY_AT = 5;
 
   // --- Partikel ---
   (function createParticles() {
@@ -1488,6 +1708,10 @@
   const previewAudio = document.getElementById('previewAudio');
   const previewInfo = document.getElementById('previewInfo');
   const removePreview = document.getElementById('removePreview');
+  const replyPreviewBar = document.getElementById('replyPreviewBar');
+  const rpSender = document.getElementById('rpSender');
+  const rpText = document.getElementById('rpText');
+  const cancelReply = document.getElementById('cancelReply');
   const overlay = document.getElementById('overlay');
   const overlayImg = document.getElementById('overlayImg');
   const gifSearchContainer = document.getElementById('gifSearchContainer');
@@ -1505,12 +1729,20 @@
   const adminClose = document.getElementById('adminClose');
   const adminOnlineList = document.getElementById('adminOnlineList');
   const adminBannedList = document.getElementById('adminBannedList');
+  const adminReportsList = document.getElementById('adminReportsList');
+  const reportCountBadge = document.getElementById('reportCountBadge');
   const banModalOverlay = document.getElementById('banModalOverlay');
   const banModalTitle = document.getElementById('banModalTitle');
   const banDuration = document.getElementById('banDuration');
   const banReason = document.getElementById('banReason');
   const banCancel = document.getElementById('banCancel');
   const banConfirm = document.getElementById('banConfirm');
+  const reportModalOverlay = document.getElementById('reportModalOverlay');
+  const reportPreview = document.getElementById('reportPreview');
+  const reportReasonSelect = document.getElementById('reportReasonSelect');
+  const reportDetails = document.getElementById('reportDetails');
+  const reportCancel = document.getElementById('reportCancel');
+  const reportConfirm = document.getElementById('reportConfirm');
   const banPopup = document.getElementById('banPopup');
   const banPopupReason = document.getElementById('banPopupReason');
   const banPopupTime = document.getElementById('banPopupTime');
@@ -1554,18 +1786,19 @@
   let userName = localStorage.getItem('chatUserName') || '';
   let pendingImage = null;
   let pendingAudio = null;
+  let pendingReply = null; // { msgId, sender, text, image, gifUrl, audio }
   let banModalTarget = null;
   let currentBanInfo = null;
   let initialLoadDone = false;
   let shutdownInProgress = false;
   let shutdownSeen = null;
+  let reportTarget = null; // { msgId, data }
   const guestId = localStorage.getItem('chatGuestId') || (() => {
     const id = 'guest-' + Math.random().toString(36).substring(2, 12);
     localStorage.setItem('chatGuestId', id);
     return id;
   })();
 
-  // Anti-Spam State
   let spamHistory = [];
   let spamInProgress = false;
 
@@ -1758,7 +1991,7 @@
     }
   }
 
-  // --- Auth (optional) ---
+  // --- Auth ---
   function updateLoginUI() {
     if (currentUser) {
       loginStatusText.innerHTML = `<img class="avatar" src="${currentUser.photoURL || ''}" alt=""> <strong>${shortName(currentUser.displayName || currentUser.email)}</strong> ${isAdmin ? '<span class="admin-badge">Admin</span>' : ''}`;
@@ -2051,7 +2284,7 @@
   });
 
   function updateSendState() {
-    sendBtn.disabled = !(inputEl.value.trim() || pendingImage || pendingAudio);
+    sendBtn.disabled = !(inputEl.value.trim() || pendingImage || pendingAudio || pendingReply);
   }
   inputEl.addEventListener('input', updateSendState);
   updateSendState();
@@ -2133,7 +2366,7 @@
   }
   banPopupClose.addEventListener('click', () => banPopup.classList.remove('open'));
 
-  // --- Server-Shutdown-Overlay anzeigen ---
+  // --- Server-Shutdown-Animation ---
   function showShutdownAnimation(onDone) {
     if (shutdownInProgress) return;
     shutdownInProgress = true;
@@ -2143,7 +2376,6 @@
     shutdownText.textContent = 'SERVER SHUTDOWN';
     shutdownSub.textContent = 'Alle Nachrichten werden gelöscht…';
     shutdownProgressBar.style.width = '0%';
-    // Neu starten der Animation
     shutdownCount.style.animation = 'none';
     void shutdownCount.offsetWidth;
     shutdownCount.style.animation = 'countPop 1s ease-in-out';
@@ -2173,43 +2405,31 @@
     }, 1000);
   }
 
-  // --- Shutdown überwachen ---
-  const shutdownRef = ref(db, 'shutdown');
-  onValue(shutdownRef, (snap) => {
+  onValue(ref(db, 'shutdown'), (snap) => {
     const data = snap.val();
     if (!data || !data.at) return;
-    // Nur neue Shutdowns verarbeiten
     if (shutdownSeen && shutdownSeen >= data.at) return;
     shutdownSeen = data.at;
-    // Eigene Shutdown-Auslösung nicht doppelt anzeigen
-    if (data.by === (currentUser?.email || 'admin')) {
-      // Admin hat es selbst ausgelöst – Overlay nicht nochmal zeigen
-      return;
-    }
+    if (data.by === (currentUser?.email || 'admin')) return;
     showShutdownAnimation();
   });
 
-  // --- Shutdown auslösen (nur Admin) ---
   shutdownBtn.addEventListener('click', async () => {
     if (!isAdmin) return;
     if (!confirm('⚠️ Server Shutdown wirklich ausführen?\n\nAlle Nachrichten werden gelöscht und alle Nutzer sehen eine 3-2-1-Animation.')) return;
     try {
-      // Shutdown-Event setzen
       await set(ref(db, 'shutdown'), {
         at: Date.now(),
         by: currentUser.email,
         atServer: serverTimestamp()
       });
-      // Eigene Animation abspielen
       showShutdownAnimation(async () => {
-        // Nachrichten löschen
         try {
           await remove(ref(db, 'messages'));
           showToast('Server Shutdown abgeschlossen – alle Nachrichten gelöscht');
         } catch (err) {
           showToast('Fehler beim Löschen: ' + err.message);
         }
-        // Shutdown-Zustand zurücksetzen
         setTimeout(async () => {
           try { await remove(ref(db, 'shutdown')); } catch (e) {}
         }, 1000);
@@ -2220,6 +2440,205 @@
     }
   });
 
+  // --- Reply-System ---
+  function startReply(msgId, data) {
+    pendingReply = {
+      msgId,
+      sender: data.sender,
+      text: data.text || '',
+      image: !!data.image,
+      gifUrl: !!data.gifUrl,
+      audio: !!data.audio
+    };
+    rpSender.textContent = 'Antwort an ' + shortName(data.sender);
+    let preview = data.text || '';
+    if (!preview && data.image) preview = '📷 Bild';
+    if (!preview && data.gifUrl) preview = '🎞️ GIF';
+    if (!preview && data.audio) preview = '🎤 Audio';
+    rpText.textContent = preview.slice(0, 100);
+    replyPreviewBar.classList.add('active');
+    inputEl.focus();
+    updateSendState();
+  }
+  function cancelPendingReply() {
+    pendingReply = null;
+    replyPreviewBar.classList.remove('active');
+    updateSendState();
+  }
+  cancelReply.addEventListener('click', cancelPendingReply);
+
+  function buildReplyQuote(replyTo) {
+    if (!replyTo) return null;
+    const q = document.createElement('div');
+    q.className = 'reply-quote';
+    const icon = document.createElement('span');
+    icon.className = 'rq-icon';
+    icon.textContent = '↩️';
+    const sender = document.createElement('span');
+    sender.className = 'rq-sender';
+    sender.textContent = shortName(replyTo.sender || 'Unbekannt') + ':';
+    const text = document.createElement('span');
+    text.className = 'rq-text';
+    let preview = replyTo.text || '';
+    if (!preview && replyTo.image) preview = '📷 Bild';
+    if (!preview && replyTo.gifUrl) preview = '🎞️ GIF';
+    if (!preview && replyTo.audio) preview = '🎤 Audio';
+    text.textContent = preview.slice(0, 100);
+    q.appendChild(icon); q.appendChild(sender); q.appendChild(text);
+    q.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const target = messagesEl.querySelector(`[data-msg-id="${replyTo.msgId}"]`);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.style.transition = 'background 0.3s';
+        target.style.background = 'rgba(24,119,242,0.15)';
+        setTimeout(() => { target.style.background = ''; }, 1000);
+      } else {
+        showToast('Originalnachricht nicht mehr verfügbar');
+      }
+    });
+    return q;
+  }
+
+  // --- Report-System ---
+  function openReportModal(msgId, data) {
+    if (isOwnMessage(data)) { showToast('Du kannst deine eigene Nachricht nicht melden.'); return; }
+    reportTarget = { msgId, data };
+    let preview = data.text || '';
+    if (!preview && data.image) preview = '📷 Bild';
+    if (!preview && data.gifUrl) preview = '🎞️ GIF';
+    if (!preview && data.audio) preview = '🎤 Audio';
+    reportPreview.textContent = `${shortName(data.sender)}: ${preview.slice(0, 150)}`;
+    reportReasonSelect.value = 'Spam';
+    reportDetails.value = '';
+    reportModalOverlay.classList.add('open');
+  }
+  reportCancel.addEventListener('click', () => { reportModalOverlay.classList.remove('open'); reportTarget = null; });
+  reportModalOverlay.addEventListener('click', (e) => { if (e.target === reportModalOverlay) { reportModalOverlay.classList.remove('open'); reportTarget = null; } });
+  reportConfirm.addEventListener('click', async () => {
+    if (!reportTarget) return;
+    const reason = reportReasonSelect.value + (reportDetails.value.trim() ? ' – ' + reportDetails.value.trim() : '');
+    try {
+      await push(ref(db, 'reports'), {
+        msgId: reportTarget.msgId,
+        msgData: {
+          sender: reportTarget.data.sender,
+          senderUid: reportTarget.data.senderUid || null,
+          senderGuestId: reportTarget.data.senderGuestId || null,
+          senderEmail: reportTarget.data.senderEmail || null,
+          text: reportTarget.data.text || '',
+          hasImage: !!reportTarget.data.image,
+          hasGif: !!reportTarget.data.gifUrl,
+          hasAudio: !!reportTarget.data.audio
+        },
+        reason: reason.slice(0, 600),
+        reporter: userName || 'Gast',
+        reporterUid: currentUser?.uid || null,
+        reporterGuestId: currentUser ? null : guestId,
+        timestamp: serverTimestamp()
+      });
+      showToast('Meldung wurde an den Admin gesendet');
+      reportModalOverlay.classList.remove('open');
+      reportTarget = null;
+    } catch (err) {
+      showToast('Melden fehlgeschlagen: ' + err.message);
+    }
+  });
+
+  // Reports für Admin anzeigen
+  let reportsCount = 0;
+  onValue(ref(db, 'reports'), (snap) => {
+    const val = snap.val() || {};
+    const entries = Object.entries(val);
+    reportsCount = entries.length;
+    // Badge am Admin-Button
+    if (isAdmin && reportsCount > 0) {
+      adminBtn.classList.add('has-reports');
+      adminBtn.setAttribute('data-report-count', reportsCount > 99 ? '99+' : reportsCount);
+    } else {
+      adminBtn.classList.remove('has-reports');
+      adminBtn.removeAttribute('data-report-count');
+    }
+    if (!isAdmin) return;
+    reportCountBadge.textContent = reportsCount > 0 ? `(${reportsCount})` : '';
+    adminReportsList.innerHTML = '';
+    if (entries.length === 0) {
+      adminReportsList.innerHTML = '<div class="empty-note">Keine offenen Meldungen</div>';
+      return;
+    }
+    // Nach Zeitstempel sortieren (neueste zuerst)
+    entries.sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0));
+    entries.forEach(([reportId, r]) => {
+      const card = document.createElement('div');
+      card.className = 'report-card';
+
+      const head = document.createElement('div');
+      head.className = 'rc-head';
+      const senderSpan = document.createElement('span');
+      senderSpan.className = 'rc-sender';
+      senderSpan.textContent = shortName(r.msgData?.sender || 'Unbekannt');
+      const reasonSpan = document.createElement('span');
+      reasonSpan.className = 'rc-reason';
+      reasonSpan.textContent = '„' + (r.reason || 'Kein Grund') + '"';
+      head.appendChild(senderSpan);
+      head.appendChild(reasonSpan);
+
+      const msgPreview = document.createElement('div');
+      msgPreview.className = 'rc-msg';
+      let preview = r.msgData?.text || '';
+      if (!preview && r.msgData?.hasImage) preview = '📷 Bild';
+      if (!preview && r.msgData?.hasGif) preview = '🎞️ GIF';
+      if (!preview && r.msgData?.hasAudio) preview = '🎤 Audio';
+      msgPreview.textContent = preview || '(leer)';
+
+      const actions = document.createElement('div');
+      actions.className = 'rc-actions';
+
+      // Nachricht löschen
+      const delBtn = document.createElement('button');
+      delBtn.className = 'small-btn delete';
+      delBtn.textContent = '🗑️ Nachricht löschen';
+      delBtn.addEventListener('click', async () => {
+        try {
+          await remove(ref(db, 'messages/' + r.msgId));
+          await remove(ref(db, 'reports/' + reportId));
+          showToast('Nachricht gelöscht und Meldung entfernt');
+        } catch (err) { showToast('Fehler: ' + err.message); }
+      });
+
+      // Nutzer bannen
+      const targetKey = r.msgData?.senderUid || r.msgData?.senderGuestId;
+      const banBtn = document.createElement('button');
+      banBtn.className = 'small-btn ban';
+      banBtn.textContent = '🚫 Bannen';
+      banBtn.disabled = !targetKey || r.msgData?.senderEmail === ADMIN_EMAIL;
+      banBtn.addEventListener('click', async () => {
+        if (!targetKey) return;
+        openBanModal(targetKey, r.msgData.sender, reportId);
+      });
+
+      // Report verwerfen
+      const dismissBtn = document.createElement('button');
+      dismissBtn.className = 'small-btn dismiss';
+      dismissBtn.textContent = '✓ Verwerfen';
+      dismissBtn.addEventListener('click', async () => {
+        try {
+          await remove(ref(db, 'reports/' + reportId));
+          showToast('Meldung verworfen');
+        } catch (err) { showToast('Fehler: ' + err.message); }
+      });
+
+      actions.appendChild(delBtn);
+      actions.appendChild(banBtn);
+      actions.appendChild(dismissBtn);
+
+      card.appendChild(head);
+      card.appendChild(msgPreview);
+      card.appendChild(actions);
+      adminReportsList.appendChild(card);
+    });
+  });
+
   // --- Senden ---
   async function sendMessage() {
     if (shutdownInProgress) { showToast('Server wird heruntergefahren…'); return; }
@@ -2228,7 +2647,8 @@
     const text = inputEl.value.trim();
     const image = pendingImage;
     const audio = pendingAudio;
-    if (!text && !image && !audio) return;
+    const reply = pendingReply;
+    if (!text && !image && !audio && !reply) return;
 
     if (text) {
       recordSpamAttempt(text);
@@ -2248,13 +2668,24 @@
     if (text) payload.text = text;
     if (image) { payload.image = image.dataUrl; payload.imageBytes = image.bytes; }
     if (audio) { payload.audio = audio.dataUrl; payload.audioBytes = audio.bytes; payload.audioDuration = audio.duration; }
+    if (reply) {
+      payload.replyTo = {
+        msgId: reply.msgId,
+        sender: reply.sender,
+        text: reply.text,
+        image: reply.image,
+        gifUrl: reply.gifUrl,
+        audio: reply.audio
+      };
+    }
     try {
       await push(ref(db, 'messages'), payload);
       inputEl.value = '';
-      pendingImage = null; pendingAudio = null;
+      pendingImage = null; pendingAudio = null; pendingReply = null;
       previewImg.removeAttribute('src'); previewAudio.removeAttribute('src');
       previewAudio.style.display = 'none'; previewImg.style.display = 'block';
       imagePreview.style.display = 'none';
+      replyPreviewBar.classList.remove('active');
       inputEl.focus();
     } catch (err) { showToast('Senden fehlgeschlagen: ' + err.message); }
     finally { updateSendState(); }
@@ -2328,16 +2759,30 @@
     gifSearchContainer.style.display = 'none';
     gifResults.innerHTML = ''; gifSearchInput.value = ''; gifAttribution.textContent = '';
     clearTimeout(typingTimeout); setTyping(false);
+    const payload = {
+      sender: userName,
+      senderUid: currentUser?.uid || null,
+      senderGuestId: currentUser ? null : guestId,
+      senderEmail: currentUser?.email || null,
+      senderPhoto: currentUser?.photoURL || null,
+      timestamp: serverTimestamp(),
+      gifUrl: gifUrl
+    };
+    if (pendingReply) {
+      payload.replyTo = {
+        msgId: pendingReply.msgId,
+        sender: pendingReply.sender,
+        text: pendingReply.text,
+        image: pendingReply.image,
+        gifUrl: pendingReply.gifUrl,
+        audio: pendingReply.audio
+      };
+      pendingReply = null;
+      replyPreviewBar.classList.remove('active');
+      updateSendState();
+    }
     try {
-      await push(ref(db, 'messages'), {
-        sender: userName,
-        senderUid: currentUser?.uid || null,
-        senderGuestId: currentUser ? null : guestId,
-        senderEmail: currentUser?.email || null,
-        senderPhoto: currentUser?.photoURL || null,
-        timestamp: serverTimestamp(),
-        gifUrl: gifUrl
-      });
+      await push(ref(db, 'messages'), payload);
     } catch (err) { showToast('GIF konnte nicht gesendet werden: ' + err.message); }
   }
 
@@ -2429,24 +2874,49 @@
       meta.appendChild(badge);
     }
 
+    // Reply-Button (immer)
+    const replyBtn = document.createElement('button');
+    replyBtn.className = 'msg-action-btn reply-btn'; replyBtn.title = 'Auf Nachricht antworten';
+    replyBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>';
+    replyBtn.addEventListener('click', (e) => { e.stopPropagation(); startReply(msgId, data); });
+    meta.appendChild(replyBtn);
+
+    // Report-Button (nur bei fremden Nachrichten)
+    if (!isOwn) {
+      const repBtn = document.createElement('button');
+      repBtn.className = 'msg-action-btn report-btn'; repBtn.title = 'Nachricht melden';
+      repBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/></svg>';
+      repBtn.addEventListener('click', (e) => { e.stopPropagation(); openReportModal(msgId, data); });
+      meta.appendChild(repBtn);
+    }
+
+    // Löschen: eigene Nachricht ODER Admin
     if (isOwn || isAdmin) {
       const delBtn = document.createElement('button');
-      delBtn.className = 'delete-btn'; delBtn.title = 'Nachricht löschen';
+      delBtn.className = 'msg-action-btn delete-btn'; delBtn.title = 'Nachricht löschen';
       delBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
       delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteMessage(msgId, data); });
       meta.appendChild(delBtn);
     }
 
+    // Bannen: Admin, Ziel nicht Admin, nicht man selbst
     const targetKey = data.senderUid || data.senderGuestId;
     if (isAdmin && targetKey && data.senderEmail !== ADMIN_EMAIL && targetKey !== (currentUser?.uid || guestId)) {
       const banBtn = document.createElement('button');
-      banBtn.className = 'ban-btn'; banBtn.title = 'Nutzer bannen';
+      banBtn.className = 'msg-action-btn ban-btn'; banBtn.title = 'Nutzer bannen';
       banBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>';
       banBtn.addEventListener('click', (e) => { e.stopPropagation(); openBanModal(targetKey, data.sender); });
       meta.appendChild(banBtn);
     }
 
     const bubble = document.createElement('div'); bubble.className = 'bubble';
+
+    // Reply-Zitat am Anfang der Bubble
+    if (data.replyTo) {
+      const q = buildReplyQuote(data.replyTo);
+      if (q) bubble.appendChild(q);
+    }
+
     if (data.text) {
       const t = document.createElement('div');
       t.className = 'text-content';
@@ -2498,7 +2968,6 @@
     } catch (err) { showToast('Löschen fehlgeschlagen: ' + err.message); }
   }
 
-  // Loading-Bar beim initialen Laden
   loadingBar.classList.add('active');
   loadingOverlay.classList.add('active');
 
@@ -2524,7 +2993,6 @@
     if (inst) { try { inst.audio.pause(); } catch {} audioInstances.delete(msgId); }
   });
 
-  // Wenn der gesamte messages-Knoten geleert wird (z.B. durch Shutdown), UI leeren
   onValue(ref(db, 'messages'), (snap) => {
     if (!snap.exists()) {
       audioInstances.forEach(inst => { try { inst.audio.pause(); } catch {} });
@@ -2542,17 +3010,17 @@
   });
 
   // --- Admin: Bann-Modal ---
-  function openBanModal(key, name) {
+  function openBanModal(key, name, fromReportId = null) {
     if (!isAdmin) return;
-    banModalTarget = { key, name };
+    banModalTarget = { key, name, fromReportId };
     banModalTitle.textContent = `Nutzer bannen: ${shortName(name)}`;
     banDuration.value = 60;
     banReason.value = '';
     banModalOverlay.classList.add('open');
     banReason.focus();
   }
-  banCancel.addEventListener('click', () => banModalOverlay.classList.remove('open'));
-  banModalOverlay.addEventListener('click', (e) => { if (e.target === banModalOverlay) banModalOverlay.classList.remove('open'); });
+  banCancel.addEventListener('click', () => { banModalOverlay.classList.remove('open'); banModalTarget = null; });
+  banModalOverlay.addEventListener('click', (e) => { if (e.target === banModalOverlay) { banModalOverlay.classList.remove('open'); banModalTarget = null; } });
   banConfirm.addEventListener('click', async () => {
     if (!isAdmin || !banModalTarget) return;
     const minutes = Math.max(1, parseInt(banDuration.value, 10) || 60);
@@ -2563,6 +3031,9 @@
         reason, until, bannedAt: serverTimestamp(),
         bannedBy: currentUser.email, userName: banModalTarget.name
       });
+      if (banModalTarget.fromReportId) {
+        await remove(ref(db, 'reports/' + banModalTarget.fromReportId)).catch(() => {});
+      }
       showToast(`Nutzer für ${minutes} Min. gebannt`);
       banModalOverlay.classList.remove('open');
       banModalTarget = null;
