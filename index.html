@@ -1321,6 +1321,379 @@
       transition: width 0.3s linear;
     }
 
+    /* ---------- Gelöschte Nachrichten ---------- */
+    .message.deleted-msg .bubble {
+      background: color-mix(in srgb, var(--bg-messages) 80%, transparent);
+      border: 1px dashed color-mix(in srgb, var(--text-muted) 40%, transparent);
+      color: var(--text-muted);
+      box-shadow: none;
+      backdrop-filter: blur(6px);
+    }
+    .message.own.deleted-msg .bubble {
+      background: color-mix(in srgb, var(--accent) 14%, var(--bg-chat));
+      border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+      color: var(--text-muted);
+    }
+    .deleted-notice {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-style: italic;
+      font-size: 13px;
+    }
+    .deleted-notice svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      opacity: 0.7;
+      flex-shrink: 0;
+    }
+    .deleted-reason-tag {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-style: normal;
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(231, 76, 60, 0.12);
+      color: #e74c3c;
+      font-weight: 600;
+    }
+
+    /* ---------- Server / System-Nachrichten im Chat ---------- */
+    .message.system-msg {
+      align-self: center;
+      max-width: 92%;
+      margin: 6px 0;
+      width: auto;
+    }
+    .message.system-msg:hover { transform: none; }
+    .system-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: var(--bg-chat);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+      backdrop-filter: blur(12px);
+      font-size: 12.5px;
+      color: var(--text-main);
+      line-height: 1.4;
+      border-left: 4px solid var(--accent);
+    }
+    .system-pill.sys-ban, .system-pill.sys-autoban {
+      border-left-color: #e74c3c;
+      background: color-mix(in srgb, #e74c3c 9%, var(--bg-chat));
+    }
+    .system-pill.sys-unban {
+      border-left-color: #27ae60;
+      background: color-mix(in srgb, #27ae60 9%, var(--bg-chat));
+    }
+    .system-pill.sys-announcement {
+      border-left-color: #8e44ad;
+      background: color-mix(in srgb, #8e44ad 10%, var(--bg-chat));
+    }
+    .system-pill.sys-poll {
+      border-left-color: #2980b9;
+      background: color-mix(in srgb, #2980b9 10%, var(--bg-chat));
+    }
+    .system-pill.sys-lock, .system-pill.sys-slowmode {
+      border-left-color: #f39c12;
+      background: color-mix(in srgb, #f39c12 10%, var(--bg-chat));
+    }
+    .system-pill.sys-confetti {
+      border-left-color: #f1c40f;
+      background: linear-gradient(135deg, color-mix(in srgb, #f1c40f 14%, var(--bg-chat)), color-mix(in srgb, #e84393 10%, var(--bg-chat)));
+    }
+    .system-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .system-badge {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .system-pill.sys-ban .system-badge, .system-pill.sys-autoban .system-badge { background: #e74c3c; }
+    .system-pill.sys-unban .system-badge { background: #27ae60; }
+    .system-pill.sys-announcement .system-badge { background: #8e44ad; }
+    .system-pill.sys-poll .system-badge { background: #2980b9; }
+    .system-pill.sys-lock .system-badge, .system-pill.sys-slowmode .system-badge { background: #e67e22; }
+    .system-pill.sys-confetti .system-badge { background: linear-gradient(135deg, #f39c12, #e84393); }
+    .system-time {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-left: auto;
+      padding-left: 6px;
+      white-space: nowrap;
+    }
+
+    /* ---------- Delete-Reason Quick Chips ---------- */
+    .reason-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0 8px;
+    }
+    .reason-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-messages);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .reason-chip:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* ---------- Name-Modal Fehler ---------- */
+    .name-error {
+      color: #e74c3c;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: -6px;
+      margin-bottom: 10px;
+      min-height: 16px;
+      display: none;
+    }
+    .name-error.visible { display: block; animation: fadeIn 0.2s; }
+
+    /* ---------- Server-Announcement Popup ---------- */
+    #announcementOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 4500;
+      padding: 20px;
+    }
+    #announcementOverlay.open { display: flex; animation: fadeIn 0.25s; }
+    .announcement-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-chat);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 26px 24px 20px;
+      box-shadow: 0 25px 70px rgba(0,0,0,0.45);
+      color: var(--text-main);
+      position: relative;
+      overflow: hidden;
+      animation: panelIn 0.35s cubic-bezier(0.21, 1.02, 0.73, 1);
+    }
+    .announcement-card.type-warning { border-top: 5px solid #e74c3c; }
+    .announcement-card.type-info { border-top: 5px solid var(--accent); }
+    .announcement-card.type-poll { border-top: 5px solid #8e44ad; }
+    .announcement-card.type-confetti { border-top: 5px solid #f1c40f; }
+    .announcement-card.type-action { border-top: 5px solid #10a37f; }
+    .ann-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .ann-icon-wrap {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      flex-shrink: 0;
+    }
+    .announcement-card.type-warning .ann-icon-wrap { background: rgba(231, 76, 60, 0.16); }
+    .announcement-card.type-poll .ann-icon-wrap { background: rgba(142, 68, 173, 0.16); }
+    .announcement-card.type-confetti .ann-icon-wrap { background: rgba(241, 196, 15, 0.2); }
+    .announcement-card.type-action .ann-icon-wrap { background: rgba(16, 163, 127, 0.16); }
+    .ann-meta { flex: 1; }
+    .ann-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+    }
+    .announcement-card.type-warning .ann-tag { color: #e74c3c; }
+    .announcement-card.type-poll .ann-tag { color: #8e44ad; }
+    .announcement-card.type-confetti .ann-tag { color: #d4ac0d; }
+    .announcement-card.type-action .ann-tag { color: #10a37f; }
+    .ann-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 2px 0 0;
+    }
+    .ann-body {
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--text-main);
+      margin-bottom: 16px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .ann-poll-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .ann-poll-opt {
+      position: relative;
+      border: 1px solid var(--border);
+      background: var(--bg-messages);
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      transition: transform 0.15s, border-color 0.2s;
+      text-align: left;
+    }
+    .ann-poll-opt:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+    .ann-poll-opt.voted {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+    }
+    .ann-poll-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: color-mix(in srgb, var(--accent) 20%, transparent);
+      width: 0%;
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+    .ann-poll-label, .ann-poll-stat { position: relative; z-index: 1; }
+    .ann-poll-stat { font-size: 12px; color: var(--text-muted); font-weight: 700; }
+    .ann-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 12px;
+      text-decoration: none;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+    .ann-action-btn:hover { transform: scale(1.02); }
+    .ann-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .ann-progress-track {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 4px;
+      background: rgba(128,128,128,0.18);
+    }
+    .ann-progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent), #8e44ad);
+      transition: width 0.1s linear;
+    }
+
+    /* ---------- Admin Announcement Builder ---------- */
+    .admin-builder {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-messages);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .admin-builder input, .admin-builder select, .admin-builder textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-chat);
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+    }
+    .admin-builder textarea { resize: vertical; min-height: 54px; }
+    .admin-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .small-btn.primary { background: var(--accent); color: #fff; padding: 9px 12px; }
+    .small-btn.primary:hover { background: var(--accent-hover); }
+    .small-btn.purple { background: linear-gradient(135deg, #8e44ad, #6c3483); color: #fff; padding: 9px 12px; }
+    .small-btn.gold { background: linear-gradient(135deg, #f39c12, #e67e22); color: #fff; padding: 9px 12px; }
+
+    /* ---------- Chat Lock Banner ---------- */
+    #chatLockBanner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: rgba(231, 76, 60, 0.14);
+      color: #e74c3c;
+      font-size: 12.5px;
+      font-weight: 700;
+      border-top: 1px solid rgba(231, 76, 60, 0.25);
+    }
+    #chatLockBanner.active { display: flex; }
+
+    /* ---------- Konfetti ---------- */
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      width: 10px;
+      height: 14px;
+      border-radius: 3px;
+      z-index: 4800;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0.2; }
+    }
+
     /* ---------- Toast ---------- */
     #toast {
       position: fixed;
@@ -1418,6 +1791,8 @@
       <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
     </button>
   </div>
+
+  <div id="chatLockBanner">🔒 Der Chat wurde vorübergehend vom Admin gesperrt.</div>
 
   <div class="input-area">
     <button id="audioBtn" title="Audio aufnehmen/senden">
@@ -1551,7 +1926,37 @@
         <div class="admin-list" id="adminBannedList"></div>
       </div>
       <div class="settings-group">
-        <div class="settings-group-title">Server-Aktionen</div>
+        <div class="settings-group-title">📢 Server-Announcement & Aktionen</div>
+        <div class="admin-builder">
+          <select id="annTypeSelect">
+            <option value="info">📢 Normales Announcement (3s Popup)</option>
+            <option value="warning">⚠️ Wichtige Warnung (3s Popup)</option>
+            <option value="poll">📊 Umfrage (Poll für alle)</option>
+            <option value="confetti">🎉 Konfetti & Feier-Announcement (3s)</option>
+            <option value="action">🔗 Aktion / Link-Popup (3s)</option>
+          </select>
+          <input type="text" id="annTitleInput" placeholder="Titel (z.B. Server-Info, Umfrage…)" maxlength="80">
+          <textarea id="annBodyInput" placeholder="Nachricht oder Umfrage-Frage…" maxlength="400"></textarea>
+          <div id="annPollOptionsWrap" style="display:none; flex-direction:column; gap:6px;">
+            <input type="text" class="ann-poll-input" placeholder="Option 1 (z.B. Ja)" maxlength="60">
+            <input type="text" class="ann-poll-input" placeholder="Option 2 (z.B. Nein)" maxlength="60">
+            <input type="text" class="ann-poll-input" placeholder="Option 3 (optional)" maxlength="60">
+            <input type="text" class="ann-poll-input" placeholder="Option 4 (optional)" maxlength="60">
+          </div>
+          <div id="annActionLinkWrap" style="display:none; flex-direction:column; gap:6px;">
+            <input type="text" id="annActionBtnText" placeholder="Button-Text (z.B. Jetzt ansehen)" maxlength="40">
+            <input type="text" id="annActionBtnUrl" placeholder="URL (https://...)" maxlength="250">
+          </div>
+          <button class="small-btn purple" id="sendAnnouncementBtn" style="width:100%;">🚀 An alle senden</button>
+          <button class="small-btn ghost" id="clearAnnouncementBtn" style="width:100%; font-size:11px;">Aktives Announcement / Umfrage beenden</button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title">⚡ Server-Aktionen</div>
+        <div class="admin-actions-grid" style="margin-bottom:8px;">
+          <button class="small-btn gold" id="toggleChatLockBtn">🔒 Chat sperren</button>
+          <button class="small-btn primary" id="triggerConfettiBtn">🎉 Konfetti für alle</button>
+        </div>
         <button class="small-btn danger" id="shutdownBtn" style="width:100%;">⚠️ Server Shutdown (alle Nachrichten löschen)</button>
         <div style="font-size:11px; color:var(--text-muted); margin-top:6px; text-align:center;">Löst bei allen Nutzern eine 3-2-1-Animation aus und leert den Chat.</div>
       </div>
@@ -1629,6 +2034,49 @@
   </div>
 </div>
 
+<!-- Admin Nachricht-Löschen-Modal -->
+<div class="ban-modal-overlay" id="deleteModalOverlay">
+  <div class="ban-modal">
+    <h3>🗑️ Nachricht löschen</h3>
+    <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Die Nachricht bleibt als Hinweis („Nachricht wurde gelöscht“) mit Grund sichtbar.</div>
+    <div class="reason-chips" id="deleteReasonChips">
+      <button type="button" class="reason-chip" data-reason="Spam">Spam</button>
+      <button type="button" class="reason-chip" data-reason="Beleidigung">Beleidigung</button>
+      <button type="button" class="reason-chip" data-reason="Unangemessen">Unangemessen</button>
+      <button type="button" class="reason-chip" data-reason="Regelverstoß">Regelverstoß</button>
+    </div>
+    <label>Grund (Reason)</label>
+    <textarea id="deleteReasonInput" placeholder="Grund für das Löschen angeben…" maxlength="300"></textarea>
+    <div class="modal-actions">
+      <button class="cancel-btn" id="deleteCancelBtn">Abbrechen</button>
+      <button class="confirm-btn" id="deleteConfirmBtn">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Server-Announcement Popup -->
+<div id="announcementOverlay">
+  <div class="announcement-card type-info" id="announcementCard">
+    <div class="ann-header">
+      <div class="ann-icon-wrap" id="annIcon">📢</div>
+      <div class="ann-meta">
+        <div class="ann-tag" id="annTag">SERVER ANNOUNCEMENT</div>
+        <h3 class="ann-title" id="annTitle">Ankündigung</h3>
+      </div>
+    </div>
+    <div class="ann-body" id="annBody"></div>
+    <div class="ann-poll-options" id="annPollOptions" style="display:none;"></div>
+    <a class="ann-action-btn" id="annActionBtn" target="_blank" rel="noopener noreferrer" style="display:none;">Aktion ausführen</a>
+    <div class="ann-footer">
+      <span id="annFooterLeft">Vom Server gesendet</span>
+      <span id="annCountdownText">Schließt in 3s…</span>
+    </div>
+    <div class="ann-progress-track">
+      <div class="ann-progress-fill" id="annProgressFill"></div>
+    </div>
+  </div>
+</div>
+
 <!-- Name-Modal -->
 <div id="nameModalOverlay">
   <div id="nameModalBox">
@@ -1638,6 +2086,7 @@
     <h2>Willkommen!</h2>
     <p>Wie möchtest du im Chat heißen?</p>
     <input type="text" id="nameInput" placeholder="Dein Benutzername" maxlength="5000000000" autocomplete="off">
+    <div class="name-error" id="nameError"></div>
     <button id="nameConfirmBtn">Los geht's</button>
   </div>
 </div>
@@ -1646,7 +2095,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, push, onChildAdded, serverTimestamp, query, limitToLast, remove, onValue, onDisconnect, set, onChildRemoved, get }
+  import { getDatabase, ref, push, onChildAdded, onChildChanged, serverTimestamp, query, limitToLast, remove, onValue, onDisconnect, set, update, onChildRemoved, get }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -1755,7 +2204,36 @@
   const loadingOverlay = document.getElementById('loadingOverlay');
   const nameModalOverlay = document.getElementById('nameModalOverlay');
   const nameInput = document.getElementById('nameInput');
+  const nameError = document.getElementById('nameError');
   const nameConfirmBtn = document.getElementById('nameConfirmBtn');
+  const deleteModalOverlay = document.getElementById('deleteModalOverlay');
+  const deleteReasonChips = document.getElementById('deleteReasonChips');
+  const deleteReasonInput = document.getElementById('deleteReasonInput');
+  const deleteCancelBtn = document.getElementById('deleteCancelBtn');
+  const deleteConfirmBtn = document.getElementById('deleteConfirmBtn');
+  const announcementOverlay = document.getElementById('announcementOverlay');
+  const announcementCard = document.getElementById('announcementCard');
+  const annIcon = document.getElementById('annIcon');
+  const annTag = document.getElementById('annTag');
+  const annTitle = document.getElementById('annTitle');
+  const annBody = document.getElementById('annBody');
+  const annPollOptions = document.getElementById('annPollOptions');
+  const annActionBtn = document.getElementById('annActionBtn');
+  const annFooterLeft = document.getElementById('annFooterLeft');
+  const annCountdownText = document.getElementById('annCountdownText');
+  const annProgressFill = document.getElementById('annProgressFill');
+  const annTypeSelect = document.getElementById('annTypeSelect');
+  const annTitleInput = document.getElementById('annTitleInput');
+  const annBodyInput = document.getElementById('annBodyInput');
+  const annPollOptionsWrap = document.getElementById('annPollOptionsWrap');
+  const annActionLinkWrap = document.getElementById('annActionLinkWrap');
+  const annActionBtnText = document.getElementById('annActionBtnText');
+  const annActionBtnUrl = document.getElementById('annActionBtnUrl');
+  const sendAnnouncementBtn = document.getElementById('sendAnnouncementBtn');
+  const clearAnnouncementBtn = document.getElementById('clearAnnouncementBtn');
+  const toggleChatLockBtn = document.getElementById('toggleChatLockBtn');
+  const triggerConfettiBtn = document.getElementById('triggerConfettiBtn');
+  const chatLockBanner = document.getElementById('chatLockBanner');
   const toast = document.getElementById('toast');
   const shutdownBtn = document.getElementById('shutdownBtn');
   const shutdownOverlay = document.getElementById('shutdownOverlay');
@@ -1801,6 +2279,55 @@
 
   let spamHistory = [];
   let spamInProgress = false;
+  let deleteModalTarget = null; // { msgId, data, reportId }
+  let chatLocked = false;
+  let activeAnnTimer = null;
+  let activeAnnInterval = null;
+  const seenAnnouncementIds = new Set();
+
+  // --- Verbotene Benutzernamen (außer E-Mail-Login) ---
+  function isForbiddenUsername(name) {
+    if (!name) return false;
+    const normalized = name
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f\s._\-*+~`'"]/g, '')
+      .replace(/0/g, 'o')
+      .replace(/1/g, 'i')
+      .replace(/3/g, 'e')
+      .replace(/4/g, 'a')
+      .replace(/5/g, 's')
+      .replace(/7/g, 't')
+      .replace(/@/g, 'a')
+      .replace(/\$/g, 's');
+    return /z?h?enw[ei]y?|lzhenwei|zhen/i.test(normalized) && (
+      normalized.includes('zhenwei') ||
+      normalized.includes('zenwei') ||
+      normalized.includes('chenwei') ||
+      normalized.includes('zhenwey') ||
+      normalized.includes('zhenwe')
+    );
+  }
+
+  function canUseUsername(name) {
+    if (currentUser && currentUser.email) return true;
+    return !isForbiddenUsername(name);
+  }
+
+  // --- Server-Systemnachrichten im Chat ---
+  async function sendServerMessage(systemType, text) {
+    try {
+      await push(ref(db, 'messages'), {
+        isSystem: true,
+        systemType: systemType || 'info',
+        sender: 'Server',
+        text,
+        timestamp: serverTimestamp()
+      });
+    } catch (err) {
+      console.error('Server-Nachricht fehlgeschlagen:', err);
+    }
+  }
 
   // --- Toast ---
   let toastTimeout = null;
@@ -1917,6 +2444,11 @@
   setUserName.addEventListener('change', () => {
     if (currentUser) { setUserName.value = userName; return; }
     const newName = setUserName.value.trim().slice(0, 5000000000) || 'Gast';
+    if (!canUseUsername(newName)) {
+      setUserName.value = userName;
+      showToast('Dieser Benutzername ist reserviert (nur mit E-Mail-Login erlaubt).', 3500);
+      return;
+    }
     userName = newName;
     localStorage.setItem('chatUserName', userName);
     updatePresence();
@@ -1926,20 +2458,37 @@
   // --- Name-Modal ---
   function showNameModal() {
     nameInput.value = '';
+    nameError.textContent = '';
+    nameError.classList.remove('visible');
     nameModalOverlay.classList.add('open');
     setTimeout(() => nameInput.focus(), 300);
     nameConfirmBtn.disabled = true;
   }
   nameInput.addEventListener('input', () => {
-    nameConfirmBtn.disabled = !nameInput.value.trim();
+    const val = nameInput.value.trim();
+    if (val && !canUseUsername(val)) {
+      nameError.textContent = 'Der Name „Zhenwei“ (und ähnliche) ist nur mit E-Mail-Login erlaubt.';
+      nameError.classList.add('visible');
+      nameConfirmBtn.disabled = true;
+    } else {
+      nameError.textContent = '';
+      nameError.classList.remove('visible');
+      nameConfirmBtn.disabled = !val;
+    }
   });
   nameInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && nameInput.value.trim()) confirmName();
+    if (e.key === 'Enter' && !nameConfirmBtn.disabled && nameInput.value.trim()) confirmName();
   });
   nameConfirmBtn.addEventListener('click', confirmName);
   function confirmName() {
     const val = nameInput.value.trim().slice(0, 5000000000);
     if (!val) return;
+    if (!canUseUsername(val)) {
+      nameError.textContent = 'Der Name „Zhenwei“ (und ähnliche) ist nur mit E-Mail-Login erlaubt.';
+      nameError.classList.add('visible');
+      nameConfirmBtn.disabled = true;
+      return;
+    }
     userName = val;
     localStorage.setItem('chatUserName', userName);
     nameModalOverlay.classList.remove('open');
@@ -2025,6 +2574,11 @@
       currentUser = null;
       isAdmin = false;
       userName = localStorage.getItem('chatUserName') || '';
+      if (userName && isForbiddenUsername(userName)) {
+        userName = '';
+        localStorage.removeItem('chatUserName');
+        showToast('Reservierter Name entfernt – bitte wähle einen neuen Namen.', 3500);
+      }
     }
     updateLoginUI();
     updatePresence();
@@ -2329,6 +2883,7 @@
         banCount: count
       });
       spamHistory = [];
+      await sendServerMessage('autoban', `${shortName(userName || 'Gast')} wurde automatisch wegen Spamming gebannt (${Math.round(duration / 60000)} Min.).`);
       showToast(`Du wurdest automatisch für ${Math.round(duration / 60000)} Min. gebannt (Spamming).`, 4000);
     } catch (err) {
       console.error('Auto-Ban fehlgeschlagen:', err);
@@ -2598,12 +3153,8 @@
       const delBtn = document.createElement('button');
       delBtn.className = 'small-btn delete';
       delBtn.textContent = '🗑️ Nachricht löschen';
-      delBtn.addEventListener('click', async () => {
-        try {
-          await remove(ref(db, 'messages/' + r.msgId));
-          await remove(ref(db, 'reports/' + reportId));
-          showToast('Nachricht gelöscht und Meldung entfernt');
-        } catch (err) { showToast('Fehler: ' + err.message); }
+      delBtn.addEventListener('click', () => {
+        openDeleteModal(r.msgId, r.msgData, reportId, r.reason || 'Gemeldete Nachricht');
       });
 
       // Nutzer bannen
@@ -2642,8 +3193,16 @@
   // --- Senden ---
   async function sendMessage() {
     if (shutdownInProgress) { showToast('Server wird heruntergefahren…'); return; }
+    if (chatLocked && !isAdmin) { showToast('Der Chat ist aktuell vom Admin gesperrt.'); return; }
     if (currentBanInfo && currentBanInfo.until > Date.now()) { showBanPopup(currentBanInfo); return; }
     if (!userName) { showNameModal(); return; }
+    if (!canUseUsername(userName)) {
+      userName = '';
+      localStorage.removeItem('chatUserName');
+      showNameModal();
+      showToast('Dieser Benutzername ist reserviert.', 3000);
+      return;
+    }
     const text = inputEl.value.trim();
     const image = pendingImage;
     const audio = pendingAudio;
@@ -2754,8 +3313,10 @@
 
   async function sendGifMessage(gifUrl) {
     if (shutdownInProgress) { showToast('Server wird heruntergefahren…'); return; }
+    if (chatLocked && !isAdmin) { showToast('Der Chat ist aktuell vom Admin gesperrt.'); return; }
     if (currentBanInfo && currentBanInfo.until > Date.now()) { showBanPopup(currentBanInfo); return; }
     if (!userName) { showNameModal(); return; }
+    if (!canUseUsername(userName)) { showNameModal(); return; }
     gifSearchContainer.style.display = 'none';
     gifResults.innerHTML = ''; gifSearchInput.value = ''; gifAttribution.textContent = '';
     clearTimeout(typingTimeout); setTyping(false);
@@ -2849,15 +3410,44 @@
     return false;
   }
 
-  function renderMessage(data, msgId, isOwn, animate = true) {
-    if (renderedIds.has(msgId)) return;
-    renderedIds.add(msgId);
-    messageDataCache.set(msgId, data);
+  function populateMessageElement(msgDiv, data, msgId, isOwn) {
+    msgDiv.innerHTML = '';
 
-    const msgDiv = document.createElement('div');
-    msgDiv.className = 'message' + (isOwn ? ' own' : '');
-    msgDiv.dataset.msgId = msgId;
-    if (!animate) msgDiv.style.animation = 'none';
+    // System- / Server-Nachricht
+    if (data.isSystem) {
+      msgDiv.className = 'message system-msg';
+      const pill = document.createElement('div');
+      const sysType = data.systemType || 'info';
+      pill.className = `system-pill sys-${sysType}`;
+      const icons = {
+        ban: '🚫', autoban: '🤖', unban: '✅', announcement: '📢',
+        poll: '📊', lock: '🔒', slowmode: '🐢', confetti: '🎉', info: '✨'
+      };
+      const iconSpan = document.createElement('span');
+      iconSpan.className = 'system-icon';
+      iconSpan.textContent = icons[sysType] || '✨';
+
+      const badge = document.createElement('span');
+      badge.className = 'system-badge';
+      badge.textContent = 'Server';
+
+      const txt = document.createElement('span');
+      txt.textContent = data.text || '';
+
+      const time = data.timestamp ? new Date(data.timestamp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'system-time';
+      timeSpan.textContent = time;
+
+      pill.appendChild(iconSpan);
+      pill.appendChild(badge);
+      pill.appendChild(txt);
+      if (settings.showTime && time) pill.appendChild(timeSpan);
+      msgDiv.appendChild(pill);
+      return;
+    }
+
+    msgDiv.className = 'message' + (isOwn ? ' own' : '') + (data.deleted ? ' deleted-msg' : '');
 
     const meta = document.createElement('div'); meta.className = 'meta';
     const time = data.timestamp ? new Date(data.timestamp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -2874,29 +3464,31 @@
       meta.appendChild(badge);
     }
 
-    // Reply-Button (immer)
-    const replyBtn = document.createElement('button');
-    replyBtn.className = 'msg-action-btn reply-btn'; replyBtn.title = 'Auf Nachricht antworten';
-    replyBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>';
-    replyBtn.addEventListener('click', (e) => { e.stopPropagation(); startReply(msgId, data); });
-    meta.appendChild(replyBtn);
+    if (!data.deleted) {
+      // Reply-Button (immer)
+      const replyBtn = document.createElement('button');
+      replyBtn.className = 'msg-action-btn reply-btn'; replyBtn.title = 'Auf Nachricht antworten';
+      replyBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>';
+      replyBtn.addEventListener('click', (e) => { e.stopPropagation(); startReply(msgId, data); });
+      meta.appendChild(replyBtn);
 
-    // Report-Button (nur bei fremden Nachrichten)
-    if (!isOwn) {
-      const repBtn = document.createElement('button');
-      repBtn.className = 'msg-action-btn report-btn'; repBtn.title = 'Nachricht melden';
-      repBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/></svg>';
-      repBtn.addEventListener('click', (e) => { e.stopPropagation(); openReportModal(msgId, data); });
-      meta.appendChild(repBtn);
-    }
+      // Report-Button (nur bei fremden Nachrichten)
+      if (!isOwn) {
+        const repBtn = document.createElement('button');
+        repBtn.className = 'msg-action-btn report-btn'; repBtn.title = 'Nachricht melden';
+        repBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/></svg>';
+        repBtn.addEventListener('click', (e) => { e.stopPropagation(); openReportModal(msgId, data); });
+        meta.appendChild(repBtn);
+      }
 
-    // Löschen: eigene Nachricht ODER Admin
-    if (isOwn || isAdmin) {
-      const delBtn = document.createElement('button');
-      delBtn.className = 'msg-action-btn delete-btn'; delBtn.title = 'Nachricht löschen';
-      delBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
-      delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteMessage(msgId, data); });
-      meta.appendChild(delBtn);
+      // Löschen: eigene Nachricht ODER Admin
+      if (isOwn || isAdmin) {
+        const delBtn = document.createElement('button');
+        delBtn.className = 'msg-action-btn delete-btn'; delBtn.title = 'Nachricht löschen';
+        delBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
+        delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteMessage(msgId, data); });
+        meta.appendChild(delBtn);
+      }
     }
 
     // Bannen: Admin, Ziel nicht Admin, nicht man selbst
@@ -2910,6 +3502,19 @@
     }
 
     const bubble = document.createElement('div'); bubble.className = 'bubble';
+
+    if (data.deleted) {
+      const notice = document.createElement('div');
+      notice.className = 'deleted-notice';
+      notice.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg><span>Nachricht wurde gelöscht</span>';
+      bubble.appendChild(notice);
+      const reasonTag = document.createElement('div');
+      reasonTag.className = 'deleted-reason-tag';
+      reasonTag.textContent = 'Reason: ' + (data.deletedReason || 'Kein Grund angegeben');
+      bubble.appendChild(reasonTag);
+      msgDiv.appendChild(meta); msgDiv.appendChild(bubble);
+      return;
+    }
 
     // Reply-Zitat am Anfang der Bubble
     if (data.replyTo) {
@@ -2936,6 +3541,17 @@
     if (data.audio) bubble.appendChild(buildAudioElement(data.audio, data.audioDuration, msgId));
 
     msgDiv.appendChild(meta); msgDiv.appendChild(bubble);
+  }
+
+  function renderMessage(data, msgId, isOwn, animate = true) {
+    if (renderedIds.has(msgId)) return;
+    renderedIds.add(msgId);
+    messageDataCache.set(msgId, data);
+
+    const msgDiv = document.createElement('div');
+    msgDiv.dataset.msgId = msgId;
+    if (!animate) msgDiv.style.animation = 'none';
+    populateMessageElement(msgDiv, data, msgId, isOwn);
     messagesEl.appendChild(msgDiv);
 
     if (firstLoad) { firstLoad = false; messagesEl.scrollTop = messagesEl.scrollHeight; }
@@ -2954,8 +3570,62 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
+  function openDeleteModal(msgId, data, reportId = null, prefillReason = '') {
+    if (!isAdmin) return;
+    deleteModalTarget = { msgId, data, reportId };
+    deleteReasonInput.value = prefillReason;
+    deleteModalOverlay.classList.add('open');
+    setTimeout(() => deleteReasonInput.focus(), 100);
+  }
+  deleteReasonChips.addEventListener('click', (e) => {
+    const chip = e.target.closest('.reason-chip');
+    if (!chip) return;
+    deleteReasonInput.value = chip.dataset.reason || '';
+    deleteReasonInput.focus();
+  });
+  deleteCancelBtn.addEventListener('click', () => {
+    deleteModalOverlay.classList.remove('open');
+    deleteModalTarget = null;
+  });
+  deleteModalOverlay.addEventListener('click', (e) => {
+    if (e.target === deleteModalOverlay) {
+      deleteModalOverlay.classList.remove('open');
+      deleteModalTarget = null;
+    }
+  });
+  deleteConfirmBtn.addEventListener('click', async () => {
+    if (!isAdmin || !deleteModalTarget) return;
+    const { msgId, reportId } = deleteModalTarget;
+    const reason = deleteReasonInput.value.trim().slice(0, 300) || 'Kein Grund angegeben';
+    try {
+      await update(ref(db, 'messages/' + msgId), {
+        deleted: true,
+        deletedReason: reason,
+        deletedBy: currentUser?.email || 'Admin',
+        deletedAt: serverTimestamp(),
+        text: null,
+        image: null,
+        gifUrl: null,
+        audio: null,
+        replyTo: null
+      });
+      if (reportId) {
+        await remove(ref(db, 'reports/' + reportId)).catch(() => {});
+      }
+      const inst = audioInstances.get(msgId);
+      if (inst) { try { inst.audio.pause(); } catch {} audioInstances.delete(msgId); }
+      deleteModalOverlay.classList.remove('open');
+      deleteModalTarget = null;
+      showToast('Nachricht als gelöscht markiert');
+    } catch (err) { showToast('Löschen fehlgeschlagen: ' + err.message); }
+  });
+
   async function deleteMessage(msgId, data) {
     if (!isOwnMessage(data) && !isAdmin) { showToast('Du kannst nur deine eigenen Nachrichten löschen.'); return; }
+    if (isAdmin) {
+      openDeleteModal(msgId, data);
+      return;
+    }
     if (!confirm('Diese Nachricht wirklich löschen?')) return;
     try {
       await remove(ref(db, 'messages/' + msgId));
@@ -2975,8 +3645,23 @@
     const data = snapshot.val(); if (!data) return;
     const own = isOwnMessage(data);
     renderMessage(data, snapshot.key, own, true);
-    if (!own) maybeNotify(data);
+    if (!own && !data.isSystem) maybeNotify(data);
   }, (error) => { statusEl.textContent = 'Fehler: ' + error.message; });
+
+  onChildChanged(messagesRef, (snapshot) => {
+    const msgId = snapshot.key;
+    const data = snapshot.val();
+    if (!data) return;
+    messageDataCache.set(msgId, data);
+    const el = messagesEl.querySelector(`[data-msg-id="${msgId}"]`);
+    if (el) {
+      if (data.deleted) {
+        const inst = audioInstances.get(msgId);
+        if (inst) { try { inst.audio.pause(); } catch {} audioInstances.delete(msgId); }
+      }
+      populateMessageElement(el, data, msgId, isOwnMessage(data));
+    }
+  });
 
   setTimeout(() => {
     loadingBar.classList.remove('active');
@@ -3034,6 +3719,7 @@
       if (banModalTarget.fromReportId) {
         await remove(ref(db, 'reports/' + banModalTarget.fromReportId)).catch(() => {});
       }
+      await sendServerMessage('ban', `${shortName(banModalTarget.name)} wurde für ${minutes} Min. gebannt (Grund: ${reason}).`);
       showToast(`Nutzer für ${minutes} Min. gebannt`);
       banModalOverlay.classList.remove('open');
       banModalTarget = null;
@@ -3062,7 +3748,11 @@
       status.title = ban.reason || '';
       const unbanBtn = document.createElement('button'); unbanBtn.className = 'small-btn unban'; unbanBtn.textContent = 'Unban';
       unbanBtn.addEventListener('click', async () => {
-        try { await remove(ref(db, 'bans/' + key)); showToast('Nutzer entbannt'); }
+        try {
+          await remove(ref(db, 'bans/' + key));
+          await sendServerMessage('unban', `${shortName(ban.userName || key)} wurde entbannt.`);
+          showToast('Nutzer entbannt');
+        }
         catch (err) { showToast('Unban fehlgeschlagen: ' + err.message); }
       });
       row.appendChild(name); row.appendChild(status); row.appendChild(unbanBtn);
@@ -3079,6 +3769,285 @@
   presenceBar.addEventListener('click', () => onlineListOverlay.classList.add('open'));
   onlineListClose.addEventListener('click', () => onlineListOverlay.classList.remove('open'));
   onlineListOverlay.addEventListener('click', (e) => { if (e.target === onlineListOverlay) onlineListOverlay.classList.remove('open'); });
+
+  // --- Konfetti-Effekt ---
+  function launchConfetti() {
+    const colors = ['#f1c40f', '#e74c3c', '#3498db', '#2ecc71', '#9b59b6', '#e84393', '#1abc9c'];
+    for (let i = 0; i < 65; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = Math.random() * 100 + 'vw';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animationDuration = (2.2 + Math.random() * 1.8) + 's';
+      piece.style.animationDelay = (Math.random() * 0.4) + 's';
+      piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+      document.body.appendChild(piece);
+      setTimeout(() => piece.remove(), 4500);
+    }
+  }
+
+  // --- Chat-Sperre (Lock) ---
+  onValue(ref(db, 'chatState/locked'), (snap) => {
+    chatLocked = Boolean(snap.val());
+    chatLockBanner.classList.toggle('active', chatLocked);
+    inputEl.disabled = chatLocked && !isAdmin;
+    inputEl.placeholder = (chatLocked && !isAdmin) ? 'Chat ist vorübergehend gesperrt…' : 'Nachricht schreiben…';
+    if (toggleChatLockBtn) {
+      toggleChatLockBtn.textContent = chatLocked ? '🔓 Chat entsperren' : '🔒 Chat sperren';
+    }
+  });
+
+  if (toggleChatLockBtn) {
+    toggleChatLockBtn.addEventListener('click', async () => {
+      if (!isAdmin) return;
+      const next = !chatLocked;
+      try {
+        await set(ref(db, 'chatState/locked'), next);
+        await sendServerMessage('lock', next ? 'Der Chat wurde vom Admin vorübergehend gesperrt.' : 'Der Chat wurde vom Admin wieder entsperrt.');
+        showToast(next ? 'Chat gesperrt' : 'Chat entsperrt');
+      } catch (err) { showToast('Fehler: ' + err.message); }
+    });
+  }
+
+  if (triggerConfettiBtn) {
+    triggerConfettiBtn.addEventListener('click', async () => {
+      if (!isAdmin) return;
+      const annId = 'ann-' + Date.now();
+      try {
+        await set(ref(db, 'announcements/current'), {
+          id: annId,
+          type: 'confetti',
+          title: '🎉 Party-Zeit!',
+          body: 'Der Admin hat eine Konfetti-Explosion ausgelöst!',
+          at: Date.now(),
+          by: currentUser?.email || 'Admin'
+        });
+        await sendServerMessage('confetti', 'Der Admin hat Konfetti für alle ausgelöst!');
+        adminOverlay.classList.remove('open');
+      } catch (err) { showToast('Fehler: ' + err.message); }
+    });
+  }
+
+  // --- Admin: Announcement Builder ---
+  annTypeSelect.addEventListener('change', () => {
+    const t = annTypeSelect.value;
+    annPollOptionsWrap.style.display = t === 'poll' ? 'flex' : 'none';
+    annActionLinkWrap.style.display = t === 'action' ? 'flex' : 'none';
+  });
+
+  sendAnnouncementBtn.addEventListener('click', async () => {
+    if (!isAdmin) return;
+    const type = annTypeSelect.value;
+    const title = annTitleInput.value.trim() || (type === 'poll' ? 'Server-Umfrage' : 'Server-Announcement');
+    const body = annBodyInput.value.trim();
+    if (!body) { showToast('Bitte gib eine Nachricht oder Frage ein.'); return; }
+
+    const payload = {
+      id: 'ann-' + Date.now(),
+      type,
+      title,
+      body,
+      at: Date.now(),
+      by: currentUser?.email || 'Admin'
+    };
+
+    if (type === 'poll') {
+      const opts = Array.from(document.querySelectorAll('.ann-poll-input'))
+        .map(el => el.value.trim())
+        .filter(Boolean);
+      if (opts.length < 2) { showToast('Bitte mindestens 2 Umfrage-Optionen eingeben.'); return; }
+      payload.options = opts;
+    }
+
+    if (type === 'action') {
+      const btnText = annActionBtnText.value.trim() || 'Mehr erfahren';
+      const btnUrl = annActionBtnUrl.value.trim();
+      if (!btnUrl || !/^https?:\/\//i.test(btnUrl)) {
+        showToast('Bitte eine gültige URL (https://…) eingeben.');
+        return;
+      }
+      payload.actionText = btnText;
+      payload.actionUrl = btnUrl;
+    }
+
+    try {
+      await set(ref(db, 'announcements/current'), payload);
+      const sysType = type === 'poll' ? 'poll' : (type === 'confetti' ? 'confetti' : 'announcement');
+      await sendServerMessage(sysType, `${title}: ${body}`);
+      annTitleInput.value = '';
+      annBodyInput.value = '';
+      document.querySelectorAll('.ann-poll-input').forEach(el => el.value = '');
+      annActionBtnText.value = '';
+      annActionBtnUrl.value = '';
+      adminOverlay.classList.remove('open');
+      showToast('Announcement an alle gesendet!');
+    } catch (err) { showToast('Senden fehlgeschlagen: ' + err.message); }
+  });
+
+  clearAnnouncementBtn.addEventListener('click', async () => {
+    if (!isAdmin) return;
+    try {
+      await remove(ref(db, 'announcements/current'));
+      showToast('Aktives Announcement beendet');
+    } catch (err) { showToast('Fehler: ' + err.message); }
+  });
+
+  // --- Server-Announcement Popup (nicht manuell schließbar, 3s Anzeige) ---
+  let currentAnnouncementId = null;
+
+  function closeAnnouncementPopup(markSeen = true) {
+    clearTimeout(activeAnnTimer);
+    clearInterval(activeAnnInterval);
+    activeAnnTimer = null;
+    activeAnnInterval = null;
+    if (markSeen && currentAnnouncementId) {
+      seenAnnouncementIds.add(currentAnnouncementId);
+    }
+    announcementOverlay.classList.remove('open');
+    currentAnnouncementId = null;
+  }
+
+  function startAnnouncementCountdown(durationMs = 3000) {
+    clearTimeout(activeAnnTimer);
+    clearInterval(activeAnnInterval);
+    const start = Date.now();
+    annProgressFill.style.width = '100%';
+    annCountdownText.textContent = `Schließt in ${Math.ceil(durationMs / 1000)}s…`;
+
+    activeAnnInterval = setInterval(() => {
+      const elapsed = Date.now() - start;
+      const remaining = Math.max(0, durationMs - elapsed);
+      const pct = Math.max(0, (remaining / durationMs) * 100);
+      annProgressFill.style.width = pct + '%';
+      annCountdownText.textContent = remaining > 0 ? `Schließt in ${Math.ceil(remaining / 1000)}s…` : 'Schließt…';
+    }, 80);
+
+    activeAnnTimer = setTimeout(() => {
+      closeAnnouncementPopup(true);
+    }, durationMs);
+  }
+
+  function renderPollOptions(ann) {
+    annPollOptions.innerHTML = '';
+    const options = Array.isArray(ann.options) ? ann.options : [];
+    const votesObj = ann.votes || {};
+    const myKey = getMyBanKey();
+    const myVote = votesObj[myKey];
+    const counts = new Array(options.length).fill(0);
+    let totalVotes = 0;
+
+    Object.values(votesObj).forEach(idx => {
+      if (typeof idx === 'number' && idx >= 0 && idx < options.length) {
+        counts[idx]++;
+        totalVotes++;
+      }
+    });
+
+    options.forEach((optText, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ann-poll-opt' + (myVote === idx ? ' voted' : '');
+      const pct = totalVotes > 0 ? Math.round((counts[idx] / totalVotes) * 100) : 0;
+
+      const fill = document.createElement('div');
+      fill.className = 'ann-poll-fill';
+      fill.style.width = (myVote !== undefined ? pct : 0) + '%';
+
+      const label = document.createElement('span');
+      label.className = 'ann-poll-label';
+      label.textContent = (myVote === idx ? '✓ ' : '') + optText;
+
+      const stat = document.createElement('span');
+      stat.className = 'ann-poll-stat';
+      stat.textContent = myVote !== undefined ? `${pct}% (${counts[idx]})` : '';
+
+      btn.appendChild(fill);
+      btn.appendChild(label);
+      btn.appendChild(stat);
+
+      btn.addEventListener('click', async () => {
+        try {
+          await set(ref(db, `announcements/current/votes/${myKey}`), idx);
+          annFooterLeft.textContent = 'Stimme gezählt!';
+          startAnnouncementCountdown(3000);
+        } catch (err) { showToast('Abstimmen fehlgeschlagen: ' + err.message); }
+      });
+
+      annPollOptions.appendChild(btn);
+    });
+  }
+
+  onValue(ref(db, 'announcements/current'), (snap) => {
+    const ann = snap.val();
+    if (!ann || !ann.id) {
+      closeAnnouncementPopup(false);
+      return;
+    }
+
+    if (seenAnnouncementIds.has(ann.id)) return;
+
+    // Alte Nicht-Umfrage-Popups (>30s) beim Neuladen nicht mehr einblenden
+    const age = Date.now() - (ann.at || 0);
+    if (ann.type !== 'poll' && age > 30000 && currentAnnouncementId !== ann.id) {
+      seenAnnouncementIds.add(ann.id);
+      return;
+    }
+
+    const isNewOpen = currentAnnouncementId !== ann.id;
+    currentAnnouncementId = ann.id;
+
+    const type = ann.type || 'info';
+    announcementCard.className = `announcement-card type-${type}`;
+    const metaMap = {
+      info: { icon: '📢', tag: 'SERVER ANNOUNCEMENT' },
+      warning: { icon: '⚠️', tag: 'WICHTIGE WARNUNG' },
+      poll: { icon: '📊', tag: 'SERVER-UMFRAGE' },
+      confetti: { icon: '🎉', tag: 'SERVER-EVENT' },
+      action: { icon: '🔗', tag: 'SERVER-AKTION' }
+    };
+    const m = metaMap[type] || metaMap.info;
+    annIcon.textContent = m.icon;
+    annTag.textContent = m.tag;
+    annTitle.textContent = ann.title || 'Ankündigung';
+    annBody.textContent = ann.body || '';
+
+    if (type === 'poll') {
+      annPollOptions.style.display = 'flex';
+      renderPollOptions(ann);
+    } else {
+      annPollOptions.style.display = 'none';
+    }
+
+    if (type === 'action' && ann.actionUrl) {
+      annActionBtn.style.display = 'inline-flex';
+      annActionBtn.textContent = ann.actionText || 'Öffnen';
+      annActionBtn.href = ann.actionUrl;
+    } else {
+      annActionBtn.style.display = 'none';
+    }
+
+    if (isNewOpen) {
+      announcementOverlay.classList.add('open');
+      if (type === 'confetti') launchConfetti();
+
+      if (type === 'poll') {
+        const myVote = ann.votes && ann.votes[getMyBanKey()];
+        if (myVote !== undefined) {
+          annFooterLeft.textContent = 'Stimme gezählt!';
+          startAnnouncementCountdown(3000);
+        } else {
+          clearTimeout(activeAnnTimer);
+          clearInterval(activeAnnInterval);
+          annProgressFill.style.width = '100%';
+          annFooterLeft.textContent = 'Bitte abstimmen';
+          annCountdownText.textContent = 'Schließt nach Abstimmung (3s)';
+        }
+      } else {
+        annFooterLeft.textContent = 'Vom Server gesendet';
+        startAnnouncementCountdown(3000);
+      }
+    }
+  });
 
   // --- Init ---
   applySettings();
